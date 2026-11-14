@@ -11,6 +11,7 @@ const PRICES = {
   drip: [4000, 7000, 10000, 15000, 50000, 130000],
   dripclient: [10000, 20000, 45000, 70000, 80000],
   aimhack: [4500, 7000, 12000, 18000, 23000, 35000, 70000, 140000],
+  promptbypass: [10000],
 };
 
 const CASAKU_API = "https://api.casaku.id";
@@ -19,6 +20,10 @@ const CASAKU_API = "https://api.casaku.id";
 // request untuk produk itu ditolak supaya tidak bisa beli lewat API langsung.
 // Samakan dengan maintenance:true di index.html.
 const MAINTENANCE = new Set(["xreg","phantom"]);
+
+// DIGITAL: produk file sekali beli (tanpa stok key) — link download muncul
+// setelah lunas, bukan key lisensi. Samakan dengan digital:true di index.html.
+const DIGITAL = new Set(["promptbypass"]);
 
 const ALLOWED_ORIGINS = ["https://javassss01.github.io", "https://javascheat.my.id", "https://www.javascheat.my.id"];
 
@@ -135,10 +140,14 @@ module.exports = async (req, res) => {
       try {
         await sbCall("orders", "POST", { invoice, transaction_id: transactionId, product, duration, amount: totalAmount, name, wa, status: "pending" });
       } catch (e) { console.warn("Supabase order insert gagal:", String(e).slice(0, 120)); }
-      try {
-        const stock = await sbCall(`licenses?product=eq.${encodeURIComponent(product)}&duration=eq.${encodeURIComponent(duration)}&status=eq.AVAILABLE&select=id&limit=1`, "GET");
-        hasStock = Array.isArray(stock) && stock.length > 0;
-      } catch (e) { console.warn("Supabase stock check gagal:", String(e).slice(0, 120)); }
+      if (DIGITAL.has(product)) {
+        hasStock = true; // produk digital selalu tersedia, tidak pakai stok key
+      } else {
+        try {
+          const stock = await sbCall(`licenses?product=eq.${encodeURIComponent(product)}&duration=eq.${encodeURIComponent(duration)}&status=eq.AVAILABLE&select=id&limit=1`, "GET");
+          hasStock = Array.isArray(stock) && stock.length > 0;
+        } catch (e) { console.warn("Supabase stock check gagal:", String(e).slice(0, 120)); }
+      }
     }
 
     return res.status(200).json({

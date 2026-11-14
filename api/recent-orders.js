@@ -9,7 +9,7 @@ const ALLOWED_ORIGINS = ["https://javassss01.github.io", "https://javascheat.my.
 
 // Hanya produk JAVASTORE asli — order asing (mis. Netflix/ChatGPT yang
 // pernah muncul di tabel orders) tidak akan pernah ikut tampil.
-const REAL_PRODUCTS = ["xreg", "phantom", "ch3atgpt", "drip", "dripclient", "aimhack"];
+const REAL_PRODUCTS = ["xreg", "phantom", "ch3atgpt", "drip", "dripclient", "aimhack", "promptbypass"];
 const WINDOW_MS = 7 * 24 * 60 * 60 * 1000; // 7 hari terakhir
 
 function cors(req, res) {

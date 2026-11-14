@@ -27,6 +27,10 @@ function readJson(req) {
   });
 }
 
+// Produk digital: bukan key, tapi file yang bisa di-download setelah lunas.
+// Samakan dengan digital:true di index.html dan DIGITAL di create-payment.js.
+const DIGITAL_FILES = { promptbypass: "files/prompt-bypass-ai.zip" };
+
 // Samakan format nomor WA: buang spasi/tanda, ubah awalan 62 jadi 0.
 // "0819...", "+62819..." dan "62819..." semuanya jadi "0819...".
 function normalizeWa(wa) {
@@ -87,6 +91,7 @@ module.exports = async (req, res) => {
       transactionId,
       status: o.status,
       license_code: isPaid ? (o.license_code || null) : null,
+      download_url: isPaid && DIGITAL_FILES[o.product] ? DIGITAL_FILES[o.product] : null,
       product: o.product,
       duration: o.duration,
     });

@@ -46,6 +46,10 @@ function rateLimited(req) {
   return list.length > RATE_LIMIT.max;
 }
 
+// Produk digital: bukan key, tapi file yang bisa di-download setelah lunas.
+// Samakan dengan digital:true di index.html dan DIGITAL di create-payment.js.
+const DIGITAL_FILES = { promptbypass: "files/prompt-bypass-ai.zip" };
+
 // Pesan generik untuk invoice tidak ditemukan ATAU WA tidak cocok —
 // supaya tidak bisa dipakai untuk menebak invoice orang lain.
 const NOT_FOUND = "Pesanan tidak ditemukan atau nomor WhatsApp tidak cocok";
@@ -94,6 +98,7 @@ module.exports = async (req, res) => {
       paidAt: o.paid_at || null,
       createdAt: o.created_at || null,
       license_code: isPaid ? (o.license_code || null) : null,
+      download_url: isPaid && DIGITAL_FILES[o.product] ? DIGITAL_FILES[o.product] : null,
     });
   } catch (e) {
     return res.status(500).json({ error: "Gagal mengecek pesanan", detail: String(e && e.message || e) });

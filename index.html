@@ -7,7 +7,7 @@
 <meta http-equiv="Expires" content="0">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>JAVASTORE — Top-Up &amp; Game Mod Terpercaya</title>
-<meta name="description" content="JAVASTORE — X REG, PHANTOM, CH3AT GPT, DRIP WIRE, DRIP CLIENT, dan AIMHACK. Pilih durasi, checkout, bayar QRIS, key langsung muncul.">
+<meta name="description" content="JAVASTORE — X REG, PHANTOM, CH3AT GPT, DRIP WIRE, DRIP CLIENT, AIMHACK, dan PROMPT BYPASS AI. Pilih durasi, checkout, bayar QRIS, key langsung muncul.">
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
   :root{--bg:#04081a;--bg2:#071026;--card:#0a1230;--card2:#0d1738;--line:#1c2a55;--txt:#eef2ff;--mut:#93a1c9;--blue:#2f7bff;--blue2:#1e63e8;--cyan:#22d3ee;--gold:#f5c518;--green:#22c55e;--wa:#25d366}
@@ -225,7 +225,7 @@
 <main class="wrap" id="home">
   <section class="carousel" id="carousel">
     <div class="slide s1 active"><div class="txt"><h2>JAVASTORE ID <span>TOP 1</span><br>VIP MODS INDONESIA</h2><p>Solusi terbaik untuk gamer Indonesia. Harga termurah, proses instan.</p><span class="cta" onclick="goProduk()"><svg class="icn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h2l2.4 12.4A2 2 0 0 0 9.4 17H18a2 2 0 0 0 2-1.6L21.5 8H6"/><circle cx="10" cy="21" r="1.4"/><circle cx="18" cy="21" r="1.4"/></svg> BUY KEY GAME SEKARANG!</span></div></div>
-    <div class="slide s2"><div class="txt"><h2>DAPATKAN HARGA <span>TERMURAH</span><br>DI WEBSITE JAVASTORE ID</h2><p>X REG, PHANTOM, CH3AT GPT, DRIP WIRE, DRIP CLIENT, dan AIMHACK — dari 1 jam sampai 30 hari.</p><span class="cta" onclick="goProduk()"><svg class="icn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2s5 4.5 5 9.5a5 5 0 0 1-10 0c0-2 1-3.5 1-3.5S9 10 10 10c0-3 2-8 2-8z"/></svg> LIHAT PRODUK POPULER</span></div></div>
+    <div class="slide s2"><div class="txt"><h2>DAPATKAN HARGA <span>TERMURAH</span><br>DI WEBSITE JAVASTORE ID</h2><p>X REG, PHANTOM, CH3AT GPT, DRIP WIRE, DRIP CLIENT, AIMHACK, dan PROMPT BYPASS AI — dari 1 jam sampai 30 hari.</p><span class="cta" onclick="goProduk()"><svg class="icn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2s5 4.5 5 9.5a5 5 0 0 1-10 0c0-2 1-3.5 1-3.5S9 10 10 10c0-3 2-8 2-8z"/></svg> LIHAT PRODUK POPULER</span></div></div>
     <div class="slide s3"><div class="txt"><h2>BAYAR QRIS — KEY <span>LANGSUNG</span><br>MUNCUL</h2><p>Produk berstok: bayar, key muncul otomatis di halaman ini tanpa tunggu admin.</p><span class="cta" onclick="openCheckout('aimhack')"><svg class="icn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2z"/></svg> BELI AIMHACK SEKARANG</span></div></div>
     <div class="dots" id="dots"></div>
   </section>
@@ -278,7 +278,7 @@
     <div class="clock"><svg class="icn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
     <div>
       <h3 id="pay-status">MENUNGGU PEMBAYARAN</h3>
-      <p>Selesaikan pembayaran sebelum waktu habis. Key lisensi akan muncul otomatis di halaman ini begitu pembayaran terdeteksi.</p>
+      <p id="wait-desc">Selesaikan pembayaran sebelum waktu habis. Key lisensi akan muncul otomatis di halaman ini begitu pembayaran terdeteksi.</p>
       <div class="timer"><svg class="icn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> BAYAR SEBELUM: <span id="countdown">20:00</span></div>
     </div>
   </div>
@@ -314,6 +314,14 @@
       <code id="keycode"></code>
       <button class="cta-pay key-copy" id="copy-key"><svg class="icn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span id="copy-label">SALIN KEY</span></button>
     </div>
+  </div>
+  <div class="box keybox" id="dlbox" style="display:none">
+    <div class="key-ok">
+      <span class="key-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>
+      <h3>PEMBAYARAN DITERIMA!</h3>
+      <p>File kamu siap di-download — klik tombol di bawah ini.</p>
+    </div>
+    <a class="cta-pay key-copy" id="dl-link" href="#" download style="text-decoration:none;text-align:center">DOWNLOAD FILE (ZIP)</a>
   </div>
   <div class="box" id="pending-note" style="text-align:center">
     <p style="color:var(--mut);font-size:14px;line-height:1.7">Menunggu pembayaran…<br>Key lisensi akan muncul otomatis di halaman ini begitu pembayaran terdeteksi.</p>
@@ -370,6 +378,9 @@ const PRODUCTS = [
   {id:"aimhack", name:"AIMHACK", maintenance:false, platforms:["android","ios"], platLabel:"ANDROID + IOS", img:"images/aimhack.jpg?v=2", start:4500, popular:false,
    desc:"AIMHACK Android + iOS — lisensi per durasi. Pilih durasi, isi nama & WhatsApp, lalu bayar QRIS.",
    prices:[["1 JAM",4500],["3 JAM",7000],["6 JAM",12000],["12 JAM",18000],["1 HARI",23000],["3 HARI",35000],["7 HARI",70000],["30 HARI",140000]]},
+  {id:"promptbypass", name:"PROMPT BYPASS AI", maintenance:false, platforms:["android","ios","pc"], platLabel:"SEMUA DEVICE", img:"images/promptbypass.jpg", start:10000, popular:false, digital:true, file:"files/prompt-bypass-ai.zip",
+   desc:"PROMPT BYPASS AI — paket prompt sekali beli (file ZIP). Bayar QRIS, link download muncul otomatis setelah lunas.",
+   prices:[["SEKALI BELI",10000]]},
 ];
 const fmt = n => "Rp " + n.toLocaleString("id-ID");
 let activeFilter = "all";
@@ -450,7 +461,7 @@ function cardHTML(p){
     ? '<span class="buy maint">Maintenance</span>'
     : `<span class="buy"><svg class="icn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h2l2.4 12.4A2 2 0 0 0 9.4 17H18a2 2 0 0 0 2-1.6L21.5 8H6"/><circle cx="10" cy="21" r="1.4"/><circle cx="18" cy="21" r="1.4"/></svg> Beli</span>`;
   const st = stockTotal(p.id);
-  const stockLine = st > 0 ? `<div class="stock">STOK: ${st} • INSTAN</div>` : `<div class="stock empty">Ups! lagi kosong nih</div>`;
+  const stockLine = p.digital ? `<div class="stock">DIGITAL • INSTAN</div>` : (st > 0 ? `<div class="stock">STOK: ${st} • INSTAN</div>` : `<div class="stock empty">Ups! lagi kosong nih</div>`);
   return `<article class="card${p.maintenance ? " maint" : ""}${(p.bestseller && !p.maintenance) ? " bestseller" : ""}" onclick="openCheckout('${p.id}')">
     ${thumb}
     <div class="cbody">
@@ -494,7 +505,7 @@ function openCheckout(id){
     ${media}
     <h2>${p.name}</h2>
     <p class="desc">${p.desc}</p>
-    <label>Pilih Durasi</label>
+    <label>${p.digital ? "Pilih Paket" : "Pilih Durasi"}</label>
     <div class="durs">${p.prices.map(([d, pr], i) => `<button class="dur${i===0?' active':''}" onclick="pickDur(this,'${d}',${pr})"><b>${d}</b><span>${fmt(pr)}</span>${stockFor(p.id, d) > 0 ? `<em class="st">Stok: ${stockFor(p.id, d)}</em>` : ""}</button>`).join("")}</div>
     <label>Nama User</label>
     <input id="ord-name" placeholder="Contoh: Javas" autocomplete="name">
@@ -540,9 +551,19 @@ function createOrder(){
   document.getElementById("inv-total").textContent = fmt(selectedPrice);
   document.getElementById("pending-note").style.display = "";
   document.getElementById("wa-fallback").style.display = "none";
-  document.getElementById("wa-fallback").href = "https://wa.me/" + WA + "?text=" + encodeURIComponent(`Halo JAVASTORE, saya sudah bayar tapi key belum muncul.\nInvoice: ${inv}\nNama: ${name}\nProduk: ${currentProduct.name} - ${selectedDur}\nTotal: ${fmt(selectedPrice)}\nMohon bantuannya ya.`);
+  const paidMsg = currentProduct.digital ? "saya sudah bayar tapi link download belum muncul." : "saya sudah bayar tapi key belum muncul.";
+  document.getElementById("wa-fallback").href = "https://wa.me/" + WA + "?text=" + encodeURIComponent(`Halo JAVASTORE, ${paidMsg}\nInvoice: ${inv}\nNama: ${name}\nProduk: ${currentProduct.name} - ${selectedDur}\nTotal: ${fmt(selectedPrice)}\nMohon bantuannya ya.`);
   document.getElementById("keybox").style.display = "none";
   document.getElementById("keycode").textContent = "";
+  document.getElementById("dlbox").style.display = "none";
+  // Produk digital: yang muncul setelah lunas adalah link download, bukan key.
+  if (currentProduct.digital) {
+    document.getElementById("wait-desc").textContent = "Selesaikan pembayaran sebelum waktu habis. Link download akan muncul otomatis di halaman ini begitu pembayaran terdeteksi.";
+    document.getElementById("pending-note").innerHTML = '<p style="color:var(--mut);font-size:14px;line-height:1.7">Menunggu pembayaran…<br>Link download akan muncul otomatis di halaman ini begitu pembayaran terdeteksi.</p>';
+  } else {
+    document.getElementById("wait-desc").textContent = "Selesaikan pembayaran sebelum waktu habis. Key lisensi akan muncul otomatis di halaman ini begitu pembayaran terdeteksi.";
+    document.getElementById("pending-note").innerHTML = '<p style="color:var(--mut);font-size:14px;line-height:1.7">Menunggu pembayaran…<br>Key lisensi akan muncul otomatis di halaman ini begitu pembayaran terdeteksi.</p>';
+  }
   document.getElementById("copy-key").onclick = () => {
     const k = document.getElementById("keycode").textContent;
     if (!k) return;
@@ -605,7 +626,7 @@ function startPolling(transactionId, wa){
         st.style.color = "#4ade80";
         document.getElementById("countdown").textContent = "LUNAS";
         clearStoredOrder();
-        // Ambil key otomatis (coba beberapa kali — webhook butuh sedetik untuk klaim key).
+        // Ambil key / link download otomatis (coba beberapa kali — webhook butuh sedetik untuk klaim key).
         let kd = {};
         for (let attempt = 0; attempt < 4; attempt++) {
           try {
@@ -615,11 +636,15 @@ function startPolling(transactionId, wa){
               body: JSON.stringify({ transactionId, wa }),
             });
             kd = await kr.json().catch(() => ({}));
-            if (kd.license_code) break;
+            if (kd.license_code || kd.download_url) break;
           } catch (_) { /* coba lagi */ }
           await new Promise(r => setTimeout(r, 2000));
         }
-        if (kd.license_code) {
+        if (kd.download_url) {
+          document.getElementById("dl-link").href = kd.download_url;
+          document.getElementById("dlbox").style.display = "";
+          document.getElementById("pending-note").style.display = "none";
+        } else if (kd.license_code) {
           document.getElementById("keycode").textContent = kd.license_code;
           document.getElementById("keybox").style.display = "";
           document.getElementById("pending-note").style.display = "none";
@@ -653,9 +678,16 @@ function restoreOrder(){
   document.getElementById("inv-total").textContent = fmt(o.total);
   document.getElementById("keybox").style.display = "none";
   document.getElementById("keycode").textContent = "";
+  document.getElementById("dlbox").style.display = "none";
+  const restoredDigital = (PRODUCTS.find(x => x.id === o.product) || {}).digital;
+  if (restoredDigital) {
+    document.getElementById("wait-desc").textContent = "Selesaikan pembayaran sebelum waktu habis. Link download akan muncul otomatis di halaman ini begitu pembayaran terdeteksi.";
+    document.getElementById("pending-note").innerHTML = '<p style="color:var(--mut);font-size:14px;line-height:1.7">Menunggu pembayaran…<br>Link download akan muncul otomatis di halaman ini begitu pembayaran terdeteksi.</p>';
+  }
   document.getElementById("pending-note").style.display = "";
   document.getElementById("wa-fallback").style.display = "none";
-  document.getElementById("wa-fallback").href = "https://wa.me/" + WA + "?text=" + encodeURIComponent(`Halo JAVASTORE, saya sudah bayar tapi key belum muncul.\nInvoice: ${o.invoice}\nNama: ${o.name}\nProduk: ${o.productName} - ${o.duration}\nTotal: ${fmt(o.total)}\nMohon bantuannya ya.`);
+  const restoredMsg = restoredDigital ? "saya sudah bayar tapi link download belum muncul." : "saya sudah bayar tapi key belum muncul.";
+  document.getElementById("wa-fallback").href = "https://wa.me/" + WA + "?text=" + encodeURIComponent(`Halo JAVASTORE, ${restoredMsg}\nInvoice: ${o.invoice}\nNama: ${o.name}\nProduk: ${o.productName} - ${o.duration}\nTotal: ${fmt(o.total)}\nMohon bantuannya ya.`);
   renderQR(o.qr_string);
   window.__txId = o.transactionId;
   window.__deadline = new Date(o.expiresAt).getTime();
@@ -719,7 +751,7 @@ function openCheckOrder(){
   document.getElementById("menu").classList.remove("open");
   document.getElementById("sheet").innerHTML = `
     <h2>CEK PESANAN</h2>
-    <p class="desc">Masukkan nomor invoice dan nomor WhatsApp yang dipakai saat checkout untuk melihat status pesanan dan key lisensi kamu.</p>
+    <p class="desc">Masukkan nomor invoice dan nomor WhatsApp yang dipakai saat checkout untuk melihat status pesanan, key lisensi, atau link download kamu.</p>
     <label>Nomor Invoice</label>
     <input id="co-inv" placeholder="Contoh: INV-JVS-20261110-ICJ3J" autocomplete="off" style="text-transform:uppercase">
     <label>Nomor WhatsApp</label>
@@ -752,7 +784,9 @@ async function checkOrder(){
     else if (d.status === "expired") statHtml = `<div class="stat bad">PEMBAYARAN KEDALUWARSA</div>`;
     else statHtml = `<div class="stat bad">DIBATALKAN</div>`;
     let extra = "";
-    if (d.status === "paid" && d.license_code) {
+    if (d.status === "paid" && d.download_url) {
+      extra = `<a class="cta-pay" style="display:block;text-decoration:none;text-align:center;margin-top:12px" href="${d.download_url}" download>DOWNLOAD FILE (ZIP)</a>`;
+    } else if (d.status === "paid" && d.license_code) {
       extra = `<div class="check-key"><span class="key-label">LICENSE KEY</span><code id="co-key">${d.license_code}</code><button class="cta-pay key-copy" style="margin-top:12px" onclick="copyCheckKey()"><svg class="icn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span id="co-copy-label">SALIN KEY</span></button></div>`;
     } else if (d.status === "paid") {
       extra = `<p class="desc" style="margin-top:12px">Pembayaran sudah diterima, tapi key belum tersedia di sistem. Hubungi admin via WhatsApp ya.</p><a class="cta-pay" style="display:block;text-decoration:none;text-align:center" target="_blank" href="https://wa.me/${WA}?text=${encodeURIComponent("Halo JAVASTORE, saya sudah bayar tapi key belum muncul.\nInvoice: " + d.invoice + "\nProduk: " + pname + " - " + d.duration)}">HUBUNGI ADMIN</a>`;
