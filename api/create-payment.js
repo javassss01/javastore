@@ -19,7 +19,7 @@ const CASAKU_API = "https://api.casaku.id";
 // MAINTENANCE: isi id produk yang lagi maintenance, misal new Set(["xreg"]) —
 // request untuk produk itu ditolak supaya tidak bisa beli lewat API langsung.
 // Samakan dengan maintenance:true di index.html.
-const MAINTENANCE = new Set(["xreg","phantom"]);
+const MAINTENANCE = new Set(["xreg"]);
 
 // DIGITAL: produk file sekali beli (tanpa stok key) — link download muncul
 // setelah lunas, bukan key lisensi. Samakan dengan digital:true di index.html.
