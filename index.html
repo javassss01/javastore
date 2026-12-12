@@ -151,13 +151,13 @@
   /* Modal / checkout */
   .modal{position:fixed;inset:0;background:rgba(0,0,0,.78);display:none;align-items:flex-end;justify-content:center;z-index:60}
   .modal.open{display:flex}
-  .sheet{background:#0b0e22;border:1px solid var(--line);border-radius:20px 20px 0 0;width:100%;max-width:560px;max-height:90vh;overflow:auto;padding:20px}
+  .sheet{background:#0b0e22;border:1px solid var(--line);border-radius:20px 20px 0 0;width:100%;max-width:560px;max-height:92dvh;overflow:auto;-webkit-overflow-scrolling:touch;padding:20px}
   @media(min-width:640px){.modal{align-items:center;padding:20px}.sheet{border-radius:20px}}
   .sheet img.hero-img{width:100%;border-radius:14px;aspect-ratio:1/1;object-fit:cover}
   .sheet h2{font-size:23px;margin:14px 0 4px}
   .sheet .desc{color:var(--mut);font-size:14px;line-height:1.6}
   .sheet label{display:block;font-size:13px;font-weight:700;margin:14px 0 6px}
-  .sheet input{width:100%;background:#0f1330;border:1px solid var(--line);color:#fff;padding:12px;border-radius:11px;font-size:15px;outline:none}
+  .sheet input{width:100%;background:#0f1330;border:1px solid var(--line);color:#fff;padding:12px;border-radius:11px;font-size:16px;outline:none;-webkit-user-select:text;user-select:text}
   .sheet input:focus{border-color:var(--blue)}
   .durs{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:6px}
   .dur{border:1px solid var(--line);background:#0f1330;border-radius:11px;padding:11px;text-align:left;color:#fff;cursor:pointer}
@@ -519,6 +519,8 @@ async function loadStock(){
 function paintModalStock(){
   const box = document.querySelector("#sheet .durs");
   if (!box || !currentProduct) return;
+  const ae = document.activeElement;
+  if (ae && (ae.id === "ord-name" || ae.id === "ord-wa")) return; // lagi ngetik: jangan render ulang
   box.innerHTML = currentProduct.prices.map(([d, pr]) => `<button class="dur${d===selectedDur?' active':''}" onclick="pickDur(this,'${d}',${pr})"><b>${d}</b><span>${fmt(pr)}<s>${fmt(wasPrice(pr, currentProduct.disc))}</s></span>${stockFor(currentProduct.id, d) > 0 ? `<em class="st">Stok: ${stockFor(currentProduct.id, d)}</em>` : ""}</button>`).join("");
 }
 function cardHTML(p, i){
@@ -597,6 +599,22 @@ function setFilter(btn, f){
   btn.classList.add("active");
   render();
 }
+function saveBuyer(el){
+  try {
+    const b = JSON.parse(sessionStorage.getItem("javastore_buyer") || "{}");
+    b[el.id] = el.value;
+    sessionStorage.setItem("javastore_buyer", JSON.stringify(b));
+  } catch (_) {}
+}
+function restoreBuyer(){
+  try {
+    const b = JSON.parse(sessionStorage.getItem("javastore_buyer") || "{}");
+    for (const id of ["ord-name", "ord-wa"]) {
+      const el = document.getElementById(id);
+      if (el && b[id]) el.value = b[id];
+    }
+  } catch (_) {}
+}
 function openCheckout(id){
   const p = PRODUCTS.find(x => x.id === id);
   if (p.maintenance) {
@@ -621,14 +639,15 @@ function openCheckout(id){
     <div class="durs">${p.prices.map(([d, pr], i) => `<button class="dur${i===0?' active':''}" onclick="pickDur(this,'${d}',${pr})"><b>${d}</b><span>${fmt(pr)}<s>${fmt(wasPrice(pr, p.disc))}</s></span>${stockFor(p.id, d) > 0 ? `<em class="st">Stok: ${stockFor(p.id, d)}</em>` : ""}</button>`).join("")}</div>
     ${GOOGLE_CLIENT_ID && googleUser ? `<p class="desc" style="margin-bottom:10px">Login sebagai <b>${googleUser.email}</b> · <a href="#" onclick="googleLogout();return false" style="color:var(--cyan)">ganti akun</a></p>` : ""}
     <label>Nama User</label>
-    <input id="ord-name" placeholder="Contoh: Javas" autocomplete="name">
+    <input id="ord-name" type="text" placeholder="Contoh: Javas" autocomplete="name" autocapitalize="words" enterkeyhint="next" oninput="saveBuyer(this)">
     <label>Nomor WhatsApp</label>
-    <input id="ord-wa" placeholder="Contoh: 081912733875" inputmode="tel" autocomplete="tel" oninput="this.classList.remove('invalid');document.getElementById('wa-err').classList.remove('show')">
+    <input id="ord-wa" type="tel" placeholder="Contoh: 081912733875" inputmode="tel" autocomplete="tel" enterkeyhint="done" oninput="this.classList.remove('invalid');document.getElementById('wa-err').classList.remove('show');saveBuyer(this)">
     <div id="wa-err" class="err">Wajib di isi</div>
     <button class="primary" onclick="createOrder()">BUAT PESANAN — <span id="ord-total">${fmt(selectedPrice)}</span></button>
     <button class="ghost" onclick="closeModal()">Batal</button>`;
   document.getElementById("modal").classList.add("open");
   document.body.style.overflow = "hidden";
+  restoreBuyer();
   loadStock();
 }
 function pickDur(btn, d, pr){
