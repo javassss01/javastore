@@ -158,6 +158,23 @@ module.exports = async (req, res) => {
       return res.status(500).json({ error: "Backend belum dikonfigurasi (NEXAPAYZ_API_KEY)" });
     }
 
+    // Stok kosong tidak boleh checkout: cek key AVAILABLE untuk
+    // produk+durasi ini SEBELUM bikin invoice NexaPayz, jadi pembeli
+    // tidak pernah membayar produk yang key-nya tidak ada. Produk
+    // digital (download) tidak pakai stok key.
+    if (!DIGITAL.has(product)) {
+      let stockRows;
+      try {
+        stockRows = await sbCall(`licenses?product=eq.${encodeURIComponent(product)}&duration=eq.${encodeURIComponent(duration)}&status=eq.AVAILABLE&select=id&limit=1`, "GET");
+      } catch (e) {
+        console.warn("Cek stok sebelum invoice gagal:", errDetail(e).slice(0, 300));
+        return res.status(503).json({ error: "Stok belum bisa dicek, coba lagi sebentar lagi" });
+      }
+      if (!Array.isArray(stockRows) || stockRows.length === 0) {
+        return res.status(409).json({ error: "Oops! Stok belum ready!" });
+      }
+    }
+
     // POST /api/invoice — cara yang direkomendasikan NexaPayz.
     // order_id = nomor invoice JAVASTORE (unik per akun NexaPayz), jadi
     // request ulang dengan invoice yang sama mengembalikan invoice yang
