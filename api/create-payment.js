@@ -36,6 +36,42 @@ function errDetail(e) {
   return String(e && e.message || e) + (c ? ` [cause: ${c.code || ""} ${c.message || c}]` : "");
 }
 
+
+// Login Google wajib checkout: verifikasi ID token Google di server.
+// Aktif hanya kalau env GOOGLE_CLIENT_ID terisi di Vercel. Client ID itu
+// publik (juga tampil di frontend), bukan secret.
+const crypto = require("crypto");
+let googleCertsCache = { at: 0, keys: [] };
+async function verifyGoogleUser(idToken) {
+  const clientId = (process.env.GOOGLE_CLIENT_ID || "").trim();
+  if (!clientId) return null; // login Google belum diaktifkan
+  if (!idToken) throw Object.assign(new Error("Login Google wajib sebelum checkout"), { status: 401 });
+  const parts = String(idToken).split(".");
+  if (parts.length !== 3) throw Object.assign(new Error("Token Google tidak valid"), { status: 401 });
+  const decode = (s) => JSON.parse(Buffer.from(s.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8"));
+  let header, payload;
+  try { header = decode(parts[0]); payload = decode(parts[1]); }
+  catch (_) { throw Object.assign(new Error("Token Google tidak valid"), { status: 401 }); }
+  if (header.alg !== "RS256" || !header.kid) throw Object.assign(new Error("Token Google tidak valid"), { status: 401 });
+  if (payload.aud !== clientId) throw Object.assign(new Error("Token Google bukan untuk website ini"), { status: 401 });
+  if (!["accounts.google.com", "https://accounts.google.com"].includes(payload.iss)) throw Object.assign(new Error("Token Google tidak valid"), { status: 401 });
+  if (!payload.exp || payload.exp * 1000 <= Date.now()) throw Object.assign(new Error("Sesi login Google kedaluwarsa, login lagi ya"), { status: 401 });
+  if (!payload.sub || !(payload.email_verified === true || payload.email_verified === "true")) throw Object.assign(new Error("Email Google belum terverifikasi"), { status: 401 });
+  if (Date.now() - googleCertsCache.at > 3600000 || !googleCertsCache.keys.length) {
+    const r = await fetch("https://www.googleapis.com/oauth2/v3/certs");
+    if (!r.ok) throw new Error("Gagal mengambil sertifikat Google");
+    const j = await r.json();
+    googleCertsCache = { at: Date.now(), keys: j.keys || [] };
+  }
+  const jwk = googleCertsCache.keys.find((k) => k.kid === header.kid);
+  if (!jwk) throw Object.assign(new Error("Token Google tidak valid"), { status: 401 });
+  const key = crypto.createPublicKey({ key: jwk, format: "jwk" });
+  const sig = Buffer.from(parts[2].replace(/-/g, "+").replace(/_/g, "/"), "base64");
+  const ok = crypto.verify("sha256", Buffer.from(parts[0] + "." + parts[1]), key, sig);
+  if (!ok) throw Object.assign(new Error("Token Google tidak valid"), { status: 401 });
+  return { sub: payload.sub, email: payload.email || "", name: payload.name || "" };
+}
+
 function cors(req, res) {
   if (ALLOWED_ORIGINS.includes(req.headers.origin)) {
     res.setHeader("Access-Control-Allow-Origin", req.headers.origin);
@@ -101,7 +137,11 @@ module.exports = async (req, res) => {
   if (rateLimited(req)) return res.status(429).json({ error: "Terlalu banyak percobaan, coba lagi beberapa menit lagi" });
 
   try {
-    const { invoice, product, duration, amount, name, wa } = await readJson(req);
+    const { invoice, product, duration, amount, name, wa, idToken } = await readJson(req);
+    // Login Google wajib: token diverifikasi server, bukan cuma tombol di browser.
+    let googleUser = null;
+    try { googleUser = await verifyGoogleUser(idToken); }
+    catch (e) { return res.status(e.status || 401).json({ error: e.message }); }
 
     // Validasi: produk + nominal harus cocok dengan price list resmi.
     const allowed = PRICES[product];
@@ -134,6 +174,7 @@ module.exports = async (req, res) => {
         amount: Number(amount),
         order_id: String(invoice).slice(0, 64),
         customer_name: String(name).slice(0, 60),
+        ...(googleUser && googleUser.email ? { customer_email: googleUser.email.slice(0, 100) } : {}),
         description: `JAVASTORE ${product} ${duration}`.slice(0, 200),
         metadata: { product, duration },
         expiry_minutes: 20, // sama dengan countdown di halaman pembayaran
@@ -160,7 +201,16 @@ module.exports = async (req, res) => {
     let hasStock = false;
     if (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
       try {
-        await sbCall("orders", "POST", { invoice, transaction_id: transactionId, product, duration, amount: totalAmount, name, wa, status: "pending" });
+        const orderRow = { invoice, transaction_id: transactionId, product, duration, amount: totalAmount, name, wa, status: "pending" };
+        try {
+          await sbCall("orders", "POST", googleUser ? { ...orderRow, google_sub: googleUser.sub, google_email: googleUser.email } : orderRow);
+        } catch (e1) {
+          // Kolom google_sub/google_email belum ada (migrasi SQL belum jalan):
+          // catat order tanpa kolom itu supaya pembayaran tetap tercatat.
+          if (!googleUser) throw e1;
+          console.warn("Order insert dengan google_sub gagal, coba tanpa:", errDetail(e1).slice(0, 200));
+          await sbCall("orders", "POST", orderRow);
+        }
       } catch (e) { console.warn("Supabase order insert gagal:", errDetail(e).slice(0, 300)); }
       if (DIGITAL.has(product)) {
         hasStock = true; // produk digital selalu tersedia, tidak pakai stok key

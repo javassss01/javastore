@@ -34,6 +34,12 @@ create table if not exists orders (
 );
 create index if not exists orders_transaction_id_idx on orders (transaction_id);
 
+-- Login Google wajib checkout: order terikat ke akun Google pembeli.
+-- Untuk database yang sudah jalan, jalankan dua baris alter ini di SQL Editor Supabase.
+alter table orders add column if not exists google_sub text;
+alter table orders add column if not exists google_email text;
+create index if not exists orders_google_sub_idx on orders (google_sub);
+
 -- Klaim 1 key AVAILABLE untuk sebuah transaksi (atomik + idempotent).
 -- Dipanggil webhook saat Casaku melaporkan paid. Mengembalikan kode key,
 -- atau NULL kalau stok habis / order tidak ditemukan (order tetap ditandai paid).

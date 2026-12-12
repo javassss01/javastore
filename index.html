@@ -351,11 +351,49 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 const WA = "6281912733875";
 /* Backend otomatis NexaPayz (Vercel). Isi URL Vercel setelah deploy, misal "https://javastore.vercel.app".
    Kosong = website tetap jalan dengan QRIS statis + konfirmasi manual WA. */
 const BACKEND_URL = "https://javastore-two.vercel.app";
+// Login Google wajib checkout. Isi dengan OAuth Client ID dari Google
+// Cloud Console (publik, aman tampil di frontend). Selama kosong,
+// checkout jalan seperti biasa; begitu terisi, login jadi wajib dan
+// backend ikut memverifikasi tokennya (env GOOGLE_CLIENT_ID di Vercel
+// harus diisi nilai yang sama).
+const GOOGLE_CLIENT_ID = "";
+let googleUser = null; // {credential, name, email, exp}
+function googleIdToken(){ return googleUser && googleUser.exp * 1000 > Date.now() ? googleUser.credential : ""; }
+function decodeJwtPayload(jwt){ try { const b = jwt.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"); return JSON.parse(decodeURIComponent(escape(atob(b)))); } catch (_) { return {}; } }
+function restoreGoogleUser(){ try { const g = JSON.parse(sessionStorage.getItem("javastore_google") || "null"); if (g && g.exp * 1000 > Date.now()) googleUser = g; } catch (_) {} }
+restoreGoogleUser();
+function onGoogleCredential(resp){
+  const payload = decodeJwtPayload(resp.credential);
+  googleUser = { credential: resp.credential, name: payload.name || "", email: payload.email || "", exp: payload.exp || 0 };
+  try { sessionStorage.setItem("javastore_google", JSON.stringify(googleUser)); } catch (_) {}
+  if (window.__pendingCheckout) { const id = window.__pendingCheckout; window.__pendingCheckout = ""; openCheckout(id); }
+}
+function googleLogout(){ googleUser = null; try { sessionStorage.removeItem("javastore_google"); } catch (_) {} if (window.google && google.accounts) google.accounts.id.disableAutoSelect(); closeModal(); }
+function renderGoogleButton(){
+  const el = document.getElementById("google-btn");
+  if (!el) return;
+  if (window.google && google.accounts && google.accounts.id) {
+    google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onGoogleCredential });
+    google.accounts.id.renderButton(el, { theme: "filled_blue", size: "large", shape: "pill", text: "signin_with", width: 280 });
+  } else { setTimeout(renderGoogleButton, 300); }
+}
+function openGoogleLogin(productId){
+  window.__pendingCheckout = productId || "";
+  document.getElementById("sheet").innerHTML = `
+    <h2>LOGIN DULU YA</h2>
+    <p class="desc">Buat keamanan, checkout di JAVASTORE wajib login pakai akun Google. Order dan key lisensi kamu bakal terikat ke akun itu, jadi nggak bisa diambil orang lain.</p>
+    <div id="google-btn" style="display:flex;justify-content:center;margin:18px 0"></div>
+    <button class="ghost" onclick="closeModal()">Batal</button>`;
+  document.getElementById("modal").classList.add("open");
+  document.body.style.overflow = "hidden";
+  renderGoogleButton();
+}
 /* MAINTENANCE: ubah maintenance:true pada produk yang lagi maintenance —
    kartu produk menampilkan badge MAINTENANCE, tombol Beli nonaktif,
    dan pembeli tidak bisa checkout. Ubah lagi ke false kalau sudah normal. */
@@ -497,6 +535,7 @@ function openCheckout(id){
     document.body.style.overflow = "hidden";
     return;
   }
+  if (GOOGLE_CLIENT_ID && !googleIdToken()) { openGoogleLogin(id); return; }
   currentProduct = p; selectedDur = p.prices[0][0]; selectedPrice = p.prices[0][1];
   const media = p.img
     ? `<img class="hero-img" src="${p.img}" alt="${p.name}">`
@@ -507,6 +546,7 @@ function openCheckout(id){
     <p class="desc">${p.desc}</p>
     <label>${p.digital ? "Pilih Paket" : "Pilih Durasi"}</label>
     <div class="durs">${p.prices.map(([d, pr], i) => `<button class="dur${i===0?' active':''}" onclick="pickDur(this,'${d}',${pr})"><b>${d}</b><span>${fmt(pr)}</span>${stockFor(p.id, d) > 0 ? `<em class="st">Stok: ${stockFor(p.id, d)}</em>` : ""}</button>`).join("")}</div>
+    ${GOOGLE_CLIENT_ID && googleUser ? `<p class="desc" style="margin-bottom:10px">Login sebagai <b>${googleUser.email}</b> · <a href="#" onclick="googleLogout();return false" style="color:var(--cyan)">ganti akun</a></p>` : ""}
     <label>Nama User</label>
     <input id="ord-name" placeholder="Contoh: Javas" autocomplete="name">
     <label>Nomor WhatsApp</label>
@@ -529,6 +569,7 @@ function closeModal(){
   document.body.style.overflow = "";
 }
 function createOrder(){
+  if (GOOGLE_CLIENT_ID && !googleIdToken()) { openGoogleLogin(currentProduct ? currentProduct.id : ""); return; }
   if (currentProduct && currentProduct.maintenance) { alert("Produk ini sedang maintenance, belum bisa dibeli."); return; }
   const name = (document.getElementById("ord-name").value || "").trim();
   const wa = (document.getElementById("ord-wa").value || "").trim();
@@ -644,7 +685,7 @@ function startPolling(transactionId, wa){
             const kr = await fetch(BACKEND_URL + "/api/get-key", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ transactionId, wa }),
+              body: JSON.stringify({ transactionId, wa, idToken: googleIdToken() }),
             });
             kd = await kr.json().catch(() => ({}));
             if (kd.license_code || kd.download_url) break;
@@ -717,7 +758,7 @@ async function initDynamicQR(inv, amount, name, wa){
     const r = await fetch(BACKEND_URL + "/api/create-payment", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ invoice: inv, product: currentProduct.id, duration: selectedDur, amount, name, wa }),
+      body: JSON.stringify({ invoice: inv, product: currentProduct.id, duration: selectedDur, amount, name, wa, idToken: googleIdToken() }),
     });
     const data = await r.json().catch(() => ({}));
     if (!r.ok || !data.qris_image || !data.transactionId) throw new Error(data.error || "gagal buat QRIS dinamis");
@@ -783,7 +824,7 @@ async function checkOrder(){
   if (!inv || !wa) { err.textContent = "Isi nomor invoice dan WhatsApp dulu ya."; err.classList.add("show"); return; }
   res.innerHTML = `<p class="desc" style="margin-top:12px">Mengecek pesanan…</p>`;
   try {
-    const r = await fetch(BACKEND_URL + "/api/check-order", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({invoice: inv, wa})});
+    const r = await fetch(BACKEND_URL + "/api/check-order", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({invoice: inv, wa, idToken: googleIdToken()})});
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.error || "gagal");
     const p = PRODUCTS.find(x => x.id === d.product);
