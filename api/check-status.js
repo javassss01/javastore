@@ -1,6 +1,6 @@
-// JAVASTORE backend — cek status pembayaran Casaku (dipakai polling halaman pembayaran)
-// Env: CASAKU_LICENSE_KEY (diisi di dashboard Vercel)
-const CASAKU_API = "https://api.casaku.id";
+// JAVASTORE backend — cek status pembayaran NexaPayz (dipakai polling halaman pembayaran)
+// Env: NEXAPAYZ_API_KEY (diisi di dashboard Vercel)
+const NEXAPAYZ_API = "https://nexapayz.alluffystore.my.id";
 
 const ALLOWED_ORIGINS = ["https://javassss01.github.io", "https://javascheat.my.id", "https://www.javascheat.my.id"];
 
@@ -23,6 +23,28 @@ function readJson(req) {
   });
 }
 
+// Cadangan klaim key: webhook adalah jalur utama, tapi kalau webhook
+// belum terpasang / secret belum diisi, polling yang melihat status
+// paid tetap menandai order lunas dan mengklaim 1 key stok.
+// claim_license_for_transaction atomik + idempotent, jadi aman
+// dipanggil webhook dan polling sekaligus.
+async function claimIfPaid(transactionId) {
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return;
+  try {
+    await fetch(`${process.env.SUPABASE_URL}/rest/v1/rpc/claim_license_for_transaction`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: process.env.SUPABASE_SERVICE_ROLE_KEY,
+        Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
+      },
+      body: JSON.stringify({ p_transaction_id: transactionId }),
+    });
+  } catch (e) {
+    console.warn("Klaim key via polling gagal:", String(e).slice(0, 120));
+  }
+}
+
 module.exports = async (req, res) => {
   cors(req, res);
   if (req.method === "OPTIONS") return res.status(200).end();
@@ -31,30 +53,36 @@ module.exports = async (req, res) => {
   try {
     const { transactionId } = await readJson(req);
     if (!transactionId) return res.status(400).json({ error: "transactionId wajib diisi" });
-    if (!process.env.CASAKU_LICENSE_KEY) {
-      return res.status(500).json({ error: "Backend belum dikonfigurasi (CASAKU_LICENSE_KEY)" });
+    if (!process.env.NEXAPAYZ_API_KEY) {
+      return res.status(500).json({ error: "Backend belum dikonfigurasi (NEXAPAYZ_API_KEY)" });
     }
 
-    const r = await fetch(`${CASAKU_API}/api/generate/check-status`, {
-      method: "POST",
+    // GET /api/invoice/status?id=<invoice_id>
+    // API key lewat header x-api-key, bukan query apikey, supaya tidak
+    // ikut tercatat di URL/log.
+    const r = await fetch(`${NEXAPAYZ_API}/api/invoice/status?id=${encodeURIComponent(transactionId)}`, {
+      method: "GET",
       headers: {
-        "Content-Type": "application/json",
-        "x-license-key": process.env.CASAKU_LICENSE_KEY,
+        "x-api-key": process.env.NEXAPAYZ_API_KEY,
       },
-      body: JSON.stringify({ transactionId }),
     });
     const data = await r.json().catch(() => ({}));
     if (!r.ok) {
-      return res.status(r.status).json({ error: "Casaku menolak request", detail: data.message || data });
+      return res.status(r.status).json({ error: "NexaPayz menolak request", detail: data.error || data.message || data.code || data });
     }
 
     const d = data.data || data;
-    const status = d.status || "pending"; // pending | paid | cancel | expired
+    const rawStatus = d.status || "pending"; // pending | paid | expired | cancelled
+    // Frontend lama mengenal "cancel", NexaPayz memakai "cancelled".
+    const status = rawStatus === "cancelled" ? "cancel" : rawStatus;
+    if (status === "paid") await claimIfPaid(transactionId);
     return res.status(200).json({
       transactionId,
       status,
       amount: d.amount || null,
-      paidAt: d.paidAt || d.paid_at || null,
+      total: d.total || null,
+      fee: d.fee ?? null,
+      paidAt: d.completed_at || null,
     });
   } catch (e) {
     return res.status(500).json({ error: "Gagal cek status", detail: String(e && e.message || e) });

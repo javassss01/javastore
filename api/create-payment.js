@@ -1,8 +1,7 @@
-// JAVASTORE backend — Casaku QRIS proxy (Vercel Serverless Functions, Node, no deps)
+// JAVASTORE backend — NexaPayz QRIS proxy (Vercel Serverless Functions, Node, no deps)
 // Env vars (diisi di dashboard Vercel, JANGAN taruh di repo / chat):
-//   CASAKU_LICENSE_KEY  — License Key dari casaku.id/api-keys
-//   CASAKU_QR_ID        — ID QRIS Merchant (UUID) dari casaku.id/qris
-//   CASAKU_WEBHOOK_SECRET — Webhook Secret dari casaku.id/api-keys (untuk api/webhook.js)
+//   NEXAPAYZ_API_KEY        — API Key dari dashboard NexaPayz
+//   NEXAPAYZ_WEBHOOK_SECRET — Secret Webhook dari Profil NexaPayz (untuk api/webhook.js)
 // Harga resmi JAVASTORE — dipakai untuk validasi nominal supaya tidak bisa diubah dari browser.
 const PRICES = {
   xreg: [5000, 8000, 12000, 15000, 20000, 40000, 70000, 130000],
@@ -14,7 +13,7 @@ const PRICES = {
   promptbypass: [10000],
 };
 
-const CASAKU_API = "https://api.casaku.id";
+const NEXAPAYZ_API = "https://nexapayz.alluffystore.my.id";
 
 // MAINTENANCE: isi id produk yang lagi maintenance, misal new Set(["xreg"]) —
 // request untuk produk itu ditolak supaya tidak bisa beli lewat API langsung.
@@ -78,6 +77,13 @@ async function sbCall(path, method, body) {
   return data;
 }
 
+// qris_image dari NexaPayz bisa berupa URL absolut atau path relatif
+// ("/uploads/qris/..."). Samakan jadi URL absolut untuk frontend.
+function absoluteUrl(value) {
+  if (!value) return "";
+  return value.startsWith("http") ? value : `${NEXAPAYZ_API}${value.startsWith("/") ? "" : "/"}${value}`;
+}
+
 module.exports = async (req, res) => {
   cors(req, res);
   if (req.method === "OPTIONS") return res.status(200).end();
@@ -98,39 +104,45 @@ module.exports = async (req, res) => {
     if (!invoice || !name || !wa) {
       return res.status(400).json({ error: "Data pesanan tidak lengkap" });
     }
-    if (!process.env.CASAKU_LICENSE_KEY || !process.env.CASAKU_QR_ID) {
-      return res.status(500).json({ error: "Backend belum dikonfigurasi (CASAKU_LICENSE_KEY / CASAKU_QR_ID)" });
+    if (!process.env.NEXAPAYZ_API_KEY) {
+      return res.status(500).json({ error: "Backend belum dikonfigurasi (NEXAPAYZ_API_KEY)" });
     }
 
-    const r = await fetch(`${CASAKU_API}/api/generate/v2/qris`, {
+    // POST /api/invoice — cara yang direkomendasikan NexaPayz.
+    // order_id = nomor invoice JAVASTORE (unik per akun NexaPayz), jadi
+    // request ulang dengan invoice yang sama mengembalikan invoice yang
+    // sama, bukan bikin QRIS baru. Idempotency-Key memakai invoice yang
+    // sama supaya retry jaringan juga aman.
+    const r = await fetch(`${NEXAPAYZ_API}/api/invoice`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "x-license-key": process.env.CASAKU_LICENSE_KEY,
+        "x-api-key": process.env.NEXAPAYZ_API_KEY,
+        "Idempotency-Key": String(invoice).slice(0, 64),
       },
       body: JSON.stringify({
-        qr_id: process.env.CASAKU_QR_ID,
         amount: Number(amount),
-        useUniqueCode: true, // kode unik 1-999 di belakang nominal, biar tiap order beda
-        packageIds: ["id.dana"], // QRIS DANA Bisnis
-        expiredInMinutes: 20, // sama dengan countdown di halaman pembayaran
-        qrType: "dynamic",
-        paymentMethod: "qris",
-        useQris: true,
-        prefix: "JVS",
+        order_id: String(invoice).slice(0, 64),
+        customer_name: String(name).slice(0, 60),
+        description: `JAVASTORE ${product} ${duration}`.slice(0, 200),
+        metadata: { product, duration },
+        expiry_minutes: 20, // sama dengan countdown di halaman pembayaran
       }),
     });
     const data = await r.json().catch(() => ({}));
     if (!r.ok) {
-      return res.status(r.status).json({ error: "Casaku menolak request", detail: data.message || data });
+      return res.status(r.status).json({ error: "NexaPayz menolak request", detail: data.error || data.message || data.code || data });
     }
 
     const d = data.data || data;
-    const qrString = d.qr_string || d.qrString || d.qr || "";
-    const transactionId = d.transactionId || d.transaction_id || d.id || "";
-    const totalAmount = d.totalAmount || d.total_amount || d.amount || Number(amount);
-    if (!qrString || !transactionId) {
-      return res.status(502).json({ error: "Respons Casaku tidak lengkap", detail: data });
+    const transactionId = d.id || d.invoice_id || "";
+    const qrisImage = absoluteUrl(d.qris_image || "");
+    const paymentUrl = d.payment_url || d.payment_link || "";
+    // Total yang dibayar pembeli = amount + fee NexaPayz. Angka dari API
+    // yang jadi patokan, bukan hitungan frontend.
+    const totalAmount = d.total || Number(amount);
+    if (!transactionId || !qrisImage) {
+      return res.status(502).json({ error: "Respons NexaPayz tidak lengkap", detail: data });
     }
 
     // Stok: catat order + cek apakah ada key tersedia untuk produk+durasi ini.
@@ -152,13 +164,15 @@ module.exports = async (req, res) => {
 
     return res.status(200).json({
       transactionId,
-      qr_string: qrString,
+      qris_image: qrisImage,
+      payment_url: paymentUrl,
       totalAmount,
+      fee: d.fee ?? null,
       invoice,
       product,
       duration,
       hasStock,
-      expiresAt: d.expiredAt || d.expired_at || new Date(Date.now() + 20 * 60 * 1000).toISOString(),
+      expiresAt: d.expired_at || new Date(Date.now() + 20 * 60 * 1000).toISOString(),
     });
   } catch (e) {
     return res.status(500).json({ error: "Gagal membuat pembayaran", detail: String(e && e.message || e) });

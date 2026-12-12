@@ -353,7 +353,7 @@
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script>
 const WA = "6281912733875";
-/* Backend otomatis Casaku (Vercel). Isi URL Vercel setelah deploy, misal "https://javastore.vercel.app".
+/* Backend otomatis NexaPayz (Vercel). Isi URL Vercel setelah deploy, misal "https://javastore.vercel.app".
    Kosong = website tetap jalan dengan QRIS statis + konfirmasi manual WA. */
 const BACKEND_URL = "https://javastore-two.vercel.app";
 /* MAINTENANCE: ubah maintenance:true pada produk yang lagi maintenance —
@@ -584,13 +584,24 @@ function createOrder(){
   startCountdown();
   initDynamicQR(inv, selectedPrice, name, wa);
 }
-/* --- Pembayaran otomatis Casaku: QRIS dinamis per order + cek status --- */
+/* --- Pembayaran otomatis NexaPayz: QRIS dinamis per order + cek status --- */
 let pollInt = null;
 function renderQR(qrString){
   const qr = qrcode(0, "M");
   qr.addData(qrString);
   qr.make();
   document.getElementById("qrframe").innerHTML = qr.createImgTag(5, 8);
+}
+// NexaPayz mengembalikan gambar QRIS jadi (qris_image), bukan qr_string.
+function renderQRImage(qrisImage){
+  const img = document.createElement("img");
+  img.src = qrisImage;
+  img.alt = "QRIS";
+  img.style.maxWidth = "100%";
+  img.style.height = "auto";
+  const frame = document.getElementById("qrframe");
+  frame.innerHTML = "";
+  frame.appendChild(img);
 }
 // Countdown real-time dari deadline (jam asli). Tiap detik dihitung ulang
 // dari jam, jadi tidak melambat saat tab di-background dan tidak reset saat reload.
@@ -654,7 +665,7 @@ function startPolling(transactionId, wa){
           document.getElementById("pending-note").style.display = "none";
           document.getElementById("wa-fallback").style.display = "";
         }
-      } else if (dd.status === "expired" || dd.status === "cancel") {
+      } else if (dd.status === "expired" || dd.status === "cancel" || dd.status === "cancelled") {
         clearInterval(pollInt); pollInt = null;
         document.getElementById("pay-status").textContent = "PEMBAYARAN " + (dd.status === "expired" ? "KEDALUWARSA" : "DIBATALKAN");
         document.getElementById("pending-note").style.display = "none";
@@ -688,7 +699,7 @@ function restoreOrder(){
   document.getElementById("wa-fallback").style.display = "none";
   const restoredMsg = restoredDigital ? "saya sudah bayar tapi link download belum muncul." : "saya sudah bayar tapi key belum muncul.";
   document.getElementById("wa-fallback").href = "https://wa.me/" + WA + "?text=" + encodeURIComponent(`Halo JAVASTORE, ${restoredMsg}\nInvoice: ${o.invoice}\nNama: ${o.name}\nProduk: ${o.productName} - ${o.duration}\nTotal: ${fmt(o.total)}\nMohon bantuannya ya.`);
-  renderQR(o.qr_string);
+  if (o.qris_image) renderQRImage(o.qris_image); else if (o.qr_string) renderQR(o.qr_string);
   window.__txId = o.transactionId;
   window.__deadline = new Date(o.expiresAt).getTime();
   document.getElementById("home").classList.add("hidden");
@@ -709,11 +720,11 @@ async function initDynamicQR(inv, amount, name, wa){
       body: JSON.stringify({ invoice: inv, product: currentProduct.id, duration: selectedDur, amount, name, wa }),
     });
     const data = await r.json().catch(() => ({}));
-    if (!r.ok || !data.qr_string || !data.transactionId) throw new Error(data.error || "gagal buat QRIS dinamis");
+    if (!r.ok || !data.qris_image || !data.transactionId) throw new Error(data.error || "gagal buat QRIS dinamis");
     window.__txId = data.transactionId;
-    renderQR(data.qr_string);
+    renderQRImage(data.qris_image);
     if (data.totalAmount) document.getElementById("inv-total").textContent = fmt(data.totalAmount);
-    // Samakan deadline dengan server (Casaku: 20 menit sejak QR dibuat).
+    // Samakan deadline dengan server (NexaPayz: 20 menit sejak QR dibuat).
     if (data.expiresAt) window.__deadline = new Date(data.expiresAt).getTime();
     // Simpan order supaya bisa dilanjutkan kalau web ditutup lalu dibuka lagi.
     try {
@@ -721,7 +732,7 @@ async function initDynamicQR(inv, amount, name, wa){
         invoice: data.invoice, name, wa,
         product: currentProduct.id, productName: currentProduct.name,
         duration: selectedDur, total: data.totalAmount,
-        transactionId: data.transactionId, qr_string: data.qr_string,
+        transactionId: data.transactionId, qris_image: data.qris_image, payment_url: data.payment_url,
         expiresAt: new Date(window.__deadline).toISOString(),
       }));
     } catch (_) {}

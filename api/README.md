@@ -1,61 +1,80 @@
-# JAVASTORE — Backend Otomatis Casaku (Vercel)
+# JAVASTORE — Backend Otomatis NexaPayz (Vercel)
 
 Backend kecil ini yang bikin pembayaran JAVASTORE jadi otomatis:
-pembeli checkout → QRIS dinamis dibuat per order (nominal + kode unik) →
-halaman pembayaran ngecek status tiap 5 detik → kalau lunas, status berubah
-jadi LUNAS tanpa kamu cek manual.
+pembeli checkout → invoice QRIS NexaPayz dibuat per order → halaman
+pembayaran menampilkan gambar QRIS dan ngecek status tiap 5 detik →
+kalau lunas, status berubah jadi LUNAS tanpa kamu cek manual, dan key
+stok diklaim otomatis lewat webhook.
 
 ## File
 
-- `api/create-payment.js` — POST: validasi produk/nominal, panggil Casaku
-  Generate QRIS v2, balas `transactionId`, `qr_string`, `totalAmount`.
-- `api/check-status.js` — POST `{transactionId}`: tanya Casaku, balas
-  status `pending | paid | cancel | expired`.
-- `api/webhook.js` — POST dari Casaku saat transaksi lunas. Verifikasi
-  HMAC-SHA256 pakai `CASAKU_WEBHOOK_SECRET`. Untuk sekarang hanya mencatat;
-  nanti di sinilah order diubah PAID + key dikirim otomatis (butuh database
-  order + stok key — belum ada, Javas belum beli stok).
+- `api/create-payment.js` — POST: validasi produk/nominal, panggil
+  NexaPayz `POST /api/invoice` (header `x-api-key`, `order_id` = nomor
+  invoice JAVASTORE, `Idempotency-Key` = nomor invoice yang sama),
+  balas `transactionId`, `qris_image`, `payment_url`, `totalAmount`, `fee`.
+- `api/check-status.js` — POST `{transactionId}`: tanya NexaPayz
+  `GET /api/invoice/status?id=...`, balas status
+  `pending | paid | cancel | expired` (`cancelled` dari NexaPayz
+  diterjemahkan jadi `cancel` untuk frontend).
+- `api/webhook.js` — POST dari NexaPayz saat invoice lunas
+  (`payment.success`). Verifikasi `X-Signature` =
+  HMAC-SHA256(`X-Timestamp` + "." + body mentah) memakai
+  `NEXAPAYZ_WEBHOOK_SECRET`, tolak timestamp lebih dari 5 menit.
+  Saat paid, klaim 1 key stok dari Supabase. Event lain diabaikan
+  dan tetap dibalas 200.
+
+Total yang dibayar pembeli adalah `total` dari NexaPayz
+(amount + fee). Frontend menampilkan angka itu apa adanya, jadi
+berapa pun fee yang berlaku, yang ditagihkan selalu cocok dengan QRIS.
 
 ## Env vars (WAJIB diisi di dashboard Vercel, jangan di repo/chat)
 
 | Nama | Dari mana |
 |---|---|
-| `CASAKU_LICENSE_KEY` | casaku.id → API Keys → License Key |
-| `CASAKU_QR_ID` | casaku.id → QRIS Saya → ID QRIS Merchant (UUID) |
-| `CASAKU_WEBHOOK_SECRET` | casaku.id → API Keys → Webhook Secret |
+| `NEXAPAYZ_API_KEY` | Dashboard NexaPayz → API Key |
+| `NEXAPAYZ_WEBHOOK_SECRET` | Dashboard NexaPayz → Profil → Secret Webhook |
+| `SUPABASE_URL` | Supabase → Project Settings → API |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase → Project Settings → API (service_role) |
 
-## Deploy (sekali saja)
+Env lama Casaku (`CASAKU_LICENSE_KEY`, `CASAKU_QR_ID`,
+`CASAKU_WEBHOOK_SECRET`) sudah tidak dipakai dan boleh dihapus dari
+Vercel setelah NexaPayz jalan.
 
-1. Di Vercel (vercel.com), **Add New → Project → Import** repo
-   `javassss01/javastore` (GitHub).
-2. Framework Preset: **Other**. Root Directory: `./` (default).
-3. Di **Environment Variables**, isi 3 env var di atas, lalu **Deploy**.
-4. Catat URL backend-nya, misal `https://javastore.vercel.app`.
-5. Di `index.html`, isi `BACKEND_URL` dengan URL itu (tanpa `/` di akhir),
-   lalu push lagi ke GitHub. Kalau `BACKEND_URL` kosong, website tetap jalan
-   dengan QRIS statis + konfirmasi manual WA seperti sebelumnya.
+## Deploy
 
-## Webhook URL (di dashboard Casaku → Webhook Developer)
+1. Di Vercel, project yang sudah ada (`javastore-two`) → **Settings →
+   Environment Variables**, isi `NEXAPAYZ_API_KEY` dan
+   `NEXAPAYZ_WEBHOOK_SECRET`, lalu **Redeploy**.
+2. Di `index.html`, `BACKEND_URL` tetap URL Vercel yang sama
+   (`https://javastore-two.vercel.app`, tanpa `/` di akhir).
+3. Urutan penting: isi env vars dulu, baru merge/push kode NexaPayz.
+   Kalau kode naik sebelum env vars diisi, checkout QRIS dinamis
+   gagal dan website jatuh ke QRIS statis + konfirmasi manual WA.
 
-`https://<url-vercel-kamu>/api/webhook`
+## Webhook URL (di dashboard NexaPayz → Profil / Webhook)
 
-## Yang HARUS dilakukan Javas dulu di Casaku (tidak bisa diwakilkan)
+`https://javastore-two.vercel.app/api/webhook`
 
-1. Daftar di [casaku.id](https://casaku.id)
-2. Upload QRIS DANA Bisnis di [casaku.id/qris](https://casaku.id/qris)
-3. Generate **License Key & Webhook Secret** di
-   [casaku.id/api-keys](https://casaku.id/api-keys)
-4. Install aplikasi **"Casaku : Gateway Qris"** di Play Store, login akun
-   yang sama, masuk tab Setting, nyalakan Listener, pastikan semua
-   checklist HIJAU dan sumber QRIS = DANA.
-5. HP yang dipasangi aplikasi Casaku harus **selalu nyala + online** —
-   kalau HP mati, pembayaran tidak terdeteksi otomatis.
+Satu URL menerima semua event. Secret Webhook bisa disalin di Profil
+dan diganti dengan tombol Regenerate (wajib kata sandi); setelah
+regenerate, secret lama langsung tidak berlaku, jadi update juga
+`NEXAPAYZ_WEBHOOK_SECRET` di Vercel.
+
+## Yang HARUS dilakukan Javas dulu di NexaPayz (tidak bisa diwakilkan)
+
+1. **Rotate API Key** kalau key lama pernah kelihatan di screenshot,
+   video, atau chat. Key yang bocor bisa dipakai orang lain untuk
+   membuat invoice dan withdraw atas nama akunmu.
+2. Salin API Key dan Secret Webhook, isi langsung di dashboard Vercel.
+   Jangan pernah kirim keduanya lewat chat atau taruh di repo.
+3. Pasang Webhook URL di atas di dashboard NexaPayz.
+4. Tes satu order nominal kecil sampai lunas, pastikan status berubah
+   LUNAS dan key/download muncul otomatis.
 
 ## Batasan yang masih berlaku
 
-- **Pengiriman key masih manual.** Pembeli klik "SAYA SUDAH BAYAR" → WA
-  masuk ke kamu → kamu kirim key manual. Otomatis penuh (key terkirim
-  sendiri setelah lunas) baru bisa setelah kamu join reseller, beli stok key,
-  dan database order dipasang.
-- Jangan pernah kirim License Key / Webhook Secret lewat chat — isikan
-  langsung di dashboard Vercel.
+- Kalau stok key habis, order tetap lunas dan pembeli diarahkan
+  menghubungi admin lewat WA untuk pengiriman manual.
+- Invoice yang sempat `expired` masih bisa menjadi `payment.success`
+  bila pembayaran terdeteksi terlambat; `payment.success` adalah
+  penentunya.
