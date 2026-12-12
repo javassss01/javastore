@@ -88,6 +88,10 @@
   .cbody .stock.empty{color:#fb923c}
   .dur em.st{display:block;color:#4ade80;font-style:normal;font-size:11px;font-weight:800}
   @media(min-width:900px){.cbody .pr{font-size:17px}}
+  .pr-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .pr s{color:var(--mut);font-size:11px;font-weight:600;text-decoration:line-through;text-decoration-color:#ef4444;text-decoration-thickness:1.5px}
+  .hemat{background:linear-gradient(180deg,#ef4444,#b91c1c);color:#fff;font-size:9px;font-weight:900;letter-spacing:.4px;padding:2px 6px;border-radius:999px;box-shadow:0 2px 8px rgba(239,68,68,.45)}
+  .dur s{color:var(--mut);font-size:10px;text-decoration:line-through;text-decoration-color:#ef4444;margin-left:4px}
   .buy{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:auto;background:linear-gradient(180deg,#4a90ff,#1e63e8);color:#fff;font-weight:800;padding:10px;border-radius:11px;font-size:14px;animation:buyBlink 1.6s ease-in-out infinite}
   @keyframes buyBlink{0%,100%{box-shadow:0 0 0 0 rgba(74,144,255,.45);filter:brightness(1)}50%{box-shadow:0 0 18px 4px rgba(74,144,255,.8);filter:brightness(1.15)}}
   .maint-badge{position:absolute;top:8px;right:8px;background:#dc2626;color:#fff;font-size:10px;font-weight:800;letter-spacing:.5px;padding:4px 8px;border-radius:999px}
@@ -422,29 +426,33 @@ function openGoogleLogin(productId){
    kartu produk menampilkan badge MAINTENANCE, tombol Beli nonaktif,
    dan pembeli tidak bisa checkout. Ubah lagi ke false kalau sudah normal. */
 const PRODUCTS = [
-  {id:"xreg", name:"X REG", maintenance:true, platforms:["android","ios"], platLabel:"ANDROID + IOS", img:"images/xreg.jpg", start:5000, popular:true, bestseller:true,
+  {id:"xreg", disc:50, name:"X REG", maintenance:true, platforms:["android","ios"], platLabel:"ANDROID + IOS", img:"images/xreg.jpg", start:5000, popular:true, bestseller:true,
    desc:"X REG — lisensi per durasi. Pilih durasi, isi nama & WhatsApp, lalu bayar QRIS.",
    prices:[["1 JAM",5000],["3 JAM",8000],["6 JAM",12000],["12 JAM",15000],["1 HARI",20000],["3 HARI",40000],["7 HARI",70000],["30 HARI",130000]]},
-  {id:"phantom", name:"PHANTOM", maintenance:false, platforms:["android","ios","pc"], platLabel:"ANDROID + IOS + PC", img:"images/phantom.jpg", start:4000, popular:true,
+  {id:"phantom", disc:60, name:"PHANTOM", maintenance:false, platforms:["android","ios","pc"], platLabel:"ANDROID + IOS + PC", img:"images/phantom.jpg", start:4000, popular:true,
    desc:"PHANTOM Free Fire — lisensi per durasi. Pilih durasi, isi nama & WhatsApp, lalu bayar QRIS.",
    prices:[["1 JAM",4000],["3 JAM",6000],["6 JAM",10000],["12 JAM",12000],["1 HARI",18000],["3 HARI",25000],["7 HARI",40000],["30 HARI",80000]]},
-  {id:"ch3atgpt", name:"CH3AT GPT ROOT", maintenance:false, platforms:["android","root"], platLabel:"ANDROID + ROOT", img:"", start:14000, popular:true,
+  {id:"ch3atgpt", disc:50, name:"CH3AT GPT ROOT", maintenance:false, platforms:["android","root"], platLabel:"ANDROID + ROOT", img:"", start:14000, popular:true,
    desc:"CH3AT GPT ROOT — lisensi per durasi. Pilih durasi, isi nama & WhatsApp, lalu bayar QRIS.",
    prices:[["1 HARI",14000],["3 HARI",36000],["7 HARI",70000],["10 HARI",80000],["30 HARI",200000]]},
-  {id:"drip", name:"DRIP WIRE", maintenance:false, platforms:["android","ios"], platLabel:"ANDROID + IOS", img:"images/drip.jpg", start:4000, popular:false,
+  {id:"drip", disc:60, name:"DRIP WIRE", maintenance:false, platforms:["android","ios"], platLabel:"ANDROID + IOS", img:"images/drip.jpg", start:4000, popular:false,
    desc:"DRIP WIRE — lisensi per durasi. Pilih durasi, isi nama & WhatsApp, lalu bayar QRIS.",
    prices:[["1 JAM",4000],["6 JAM",7000],["12 JAM",10000],["1 HARI",15000],["7 HARI",50000],["30 HARI",130000]]},
-  {id:"dripclient", name:"DRIP CLIENT", maintenance:false, platforms:["android"], platLabel:"ANDROID", img:"images/dripclient.jpg", start:10000, popular:true,
+  {id:"dripclient", disc:55, name:"DRIP CLIENT", maintenance:false, platforms:["android"], platLabel:"ANDROID", img:"images/dripclient.jpg", start:10000, popular:true,
    desc:"DRIP CLIENT — lisensi per durasi. Pilih durasi, isi nama & WhatsApp, lalu bayar QRIS.",
    prices:[["1 HARI",10000],["3 HARI",20000],["7 HARI",45000],["15 HARI",70000],["30 HARI",80000]]},
-  {id:"aimhack", name:"AIMHACK", maintenance:false, platforms:["android","ios"], platLabel:"ANDROID + IOS", img:"images/aimhack.jpg?v=2", start:4500, popular:false,
+  {id:"aimhack", disc:55, name:"AIMHACK", maintenance:false, platforms:["android","ios"], platLabel:"ANDROID + IOS", img:"images/aimhack.jpg?v=2", start:4500, popular:false,
    desc:"AIMHACK Android + iOS — lisensi per durasi. Pilih durasi, isi nama & WhatsApp, lalu bayar QRIS.",
    prices:[["1 JAM",4500],["3 JAM",7000],["6 JAM",12000],["12 JAM",18000],["1 HARI",23000],["3 HARI",35000],["7 HARI",70000],["30 HARI",140000]]},
-  {id:"promptbypass", name:"PROMPT BYPASS AI", maintenance:false, platforms:["android","ios","pc"], platLabel:"SEMUA DEVICE", img:"images/promptbypass.jpg", start:10000, popular:false, digital:true, file:"files/prompt-bypass-ai.zip",
+  {id:"promptbypass", disc:50, name:"PROMPT BYPASS AI", maintenance:false, platforms:["android","ios","pc"], platLabel:"SEMUA DEVICE", img:"images/promptbypass.jpg", start:10000, popular:false, digital:true, file:"files/prompt-bypass-ai.zip",
    desc:"PROMPT BYPASS AI — paket prompt sekali beli (file ZIP). Bayar QRIS, link download muncul otomatis setelah lunas.",
    prices:[["SEKALI BELI",10000]]},
 ];
 const fmt = n => "Rp " + n.toLocaleString("id-ID");
+/* Harga coret: harga jual adalah harga setelah hemat disc% dari harga coret,
+   dibulatkan ke kelipatan Rp500 terdekat. Ubah disc per produk di PRODUCTS. */
+function wasPrice(price, disc){ return Math.round(price / (1 - (disc || 0) / 100) / 500) * 500; }
+function hematPct(price, disc){ const w = wasPrice(price, disc); return w > price ? Math.round((1 - price / w) * 100) : 0; }
 let activeFilter = "all";
 let currentProduct = null, selectedDur = null, selectedPrice = null, countdownInt = null;
 
@@ -511,7 +519,7 @@ async function loadStock(){
 function paintModalStock(){
   const box = document.querySelector("#sheet .durs");
   if (!box || !currentProduct) return;
-  box.innerHTML = currentProduct.prices.map(([d, pr]) => `<button class="dur${d===selectedDur?' active':''}" onclick="pickDur(this,'${d}',${pr})"><b>${d}</b><span>${fmt(pr)}</span>${stockFor(currentProduct.id, d) > 0 ? `<em class="st">Stok: ${stockFor(currentProduct.id, d)}</em>` : ""}</button>`).join("");
+  box.innerHTML = currentProduct.prices.map(([d, pr]) => `<button class="dur${d===selectedDur?' active':''}" onclick="pickDur(this,'${d}',${pr})"><b>${d}</b><span>${fmt(pr)}<s>${fmt(wasPrice(pr, currentProduct.disc))}</s></span>${stockFor(currentProduct.id, d) > 0 ? `<em class="st">Stok: ${stockFor(currentProduct.id, d)}</em>` : ""}</button>`).join("");
 }
 function cardHTML(p, i){
   const badge = p.maintenance ? '<span class="maint-badge">MAINTENANCE</span>' : '';
@@ -531,7 +539,7 @@ function cardHTML(p, i){
     <div class="cbody">
       <h3>${p.name}</h3>
       <div class="from">MULAI DARI</div>
-      <div class="pr">${fmt(p.start)}</div>
+      <div class="pr-row"><div class="pr">${fmt(p.start)} <s>${fmt(wasPrice(p.start, p.disc))}</s></div><span class="hemat">HEMAT ${hematPct(p.start, p.disc)}%</span></div>
       ${stockLine}
       ${buyBtn}
     </div>
@@ -610,7 +618,7 @@ function openCheckout(id){
     <h2>${p.name}</h2>
     <p class="desc">${p.desc}</p>
     <label>${p.digital ? "Pilih Paket" : "Pilih Durasi"}</label>
-    <div class="durs">${p.prices.map(([d, pr], i) => `<button class="dur${i===0?' active':''}" onclick="pickDur(this,'${d}',${pr})"><b>${d}</b><span>${fmt(pr)}</span>${stockFor(p.id, d) > 0 ? `<em class="st">Stok: ${stockFor(p.id, d)}</em>` : ""}</button>`).join("")}</div>
+    <div class="durs">${p.prices.map(([d, pr], i) => `<button class="dur${i===0?' active':''}" onclick="pickDur(this,'${d}',${pr})"><b>${d}</b><span>${fmt(pr)}<s>${fmt(wasPrice(pr, p.disc))}</s></span>${stockFor(p.id, d) > 0 ? `<em class="st">Stok: ${stockFor(p.id, d)}</em>` : ""}</button>`).join("")}</div>
     ${GOOGLE_CLIENT_ID && googleUser ? `<p class="desc" style="margin-bottom:10px">Login sebagai <b>${googleUser.email}</b> · <a href="#" onclick="googleLogout();return false" style="color:var(--cyan)">ganti akun</a></p>` : ""}
     <label>Nama User</label>
     <input id="ord-name" placeholder="Contoh: Javas" autocomplete="name">
