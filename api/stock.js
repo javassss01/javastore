@@ -3,6 +3,16 @@
 // Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (diisi di dashboard Vercel).
 const ALLOWED_ORIGINS = ["https://javassss01.github.io", "https://javascheat.my.id", "https://www.javascheat.my.id"];
 
+function supabaseBase() {
+  let u = (process.env.SUPABASE_URL || "").trim().replace(/\/+$/, "");
+  if (u && !/^https?:\/\//i.test(u)) u = "https://" + u;
+  return u;
+}
+function errDetail(e) {
+  const c = e && e.cause;
+  return String(e && e.message || e) + (c ? ` [cause: ${c.code || ""} ${c.message || c}]` : "");
+}
+
 function cors(req, res) {
   if (ALLOWED_ORIGINS.includes(req.headers.origin)) {
     res.setHeader("Access-Control-Allow-Origin", req.headers.origin);
@@ -21,7 +31,7 @@ module.exports = async (req, res) => {
   }
 
   try {
-    const url = `${process.env.SUPABASE_URL}/rest/v1/licenses?status=eq.AVAILABLE&select=product,duration&limit=1000`;
+    const url = `${supabaseBase()}/rest/v1/licenses?status=eq.AVAILABLE&select=product,duration&limit=1000`;
     const r = await fetch(url, {
       headers: {
         apikey: process.env.SUPABASE_SERVICE_ROLE_KEY,
@@ -38,6 +48,7 @@ module.exports = async (req, res) => {
     }
     return res.status(200).json({ stock, updatedAt: new Date().toISOString() });
   } catch (e) {
-    return res.status(500).json({ stock: {}, error: "Gagal membaca stok", detail: String(e && e.message || e) });
+    console.error("Supabase stock gagal:", errDetail(e), "host:", (() => { try { return new URL(supabaseBase()).host; } catch { return "URL-TIDAK-VALID"; } })());
+    return res.status(500).json({ stock: {}, error: "Gagal membaca stok", detail: errDetail(e) });
   }
 };

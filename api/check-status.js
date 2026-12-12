@@ -4,6 +4,16 @@ const NEXAPAYZ_API = "https://nexapayz.alluffystore.my.id";
 
 const ALLOWED_ORIGINS = ["https://javassss01.github.io", "https://javascheat.my.id", "https://www.javascheat.my.id"];
 
+function supabaseBase() {
+  let u = (process.env.SUPABASE_URL || "").trim().replace(/\/+$/, "");
+  if (u && !/^https?:\/\//i.test(u)) u = "https://" + u;
+  return u;
+}
+function errDetail(e) {
+  const c = e && e.cause;
+  return String(e && e.message || e) + (c ? ` [cause: ${c.code || ""} ${c.message || c}]` : "");
+}
+
 function cors(req, res) {
   if (ALLOWED_ORIGINS.includes(req.headers.origin)) {
     res.setHeader("Access-Control-Allow-Origin", req.headers.origin);
@@ -31,7 +41,7 @@ function readJson(req) {
 async function claimIfPaid(transactionId) {
   if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return;
   try {
-    await fetch(`${process.env.SUPABASE_URL}/rest/v1/rpc/claim_license_for_transaction`, {
+    await fetch(`${supabaseBase()}/rest/v1/rpc/claim_license_for_transaction`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -41,7 +51,7 @@ async function claimIfPaid(transactionId) {
       body: JSON.stringify({ p_transaction_id: transactionId }),
     });
   } catch (e) {
-    console.warn("Klaim key via polling gagal:", String(e).slice(0, 120));
+    console.warn("Klaim key via polling gagal:", errDetail(e).slice(0, 300));
   }
 }
 

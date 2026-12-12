@@ -26,6 +26,16 @@ const DIGITAL = new Set(["promptbypass"]);
 
 const ALLOWED_ORIGINS = ["https://javassss01.github.io", "https://javascheat.my.id", "https://www.javascheat.my.id"];
 
+function supabaseBase() {
+  let u = (process.env.SUPABASE_URL || "").trim().replace(/\/+$/, "");
+  if (u && !/^https?:\/\//i.test(u)) u = "https://" + u;
+  return u;
+}
+function errDetail(e) {
+  const c = e && e.cause;
+  return String(e && e.message || e) + (c ? ` [cause: ${c.code || ""} ${c.message || c}]` : "");
+}
+
 function cors(req, res) {
   if (ALLOWED_ORIGINS.includes(req.headers.origin)) {
     res.setHeader("Access-Control-Allow-Origin", req.headers.origin);
@@ -62,7 +72,7 @@ function rateLimited(req) {
 // Supabase (opsional — kalau env var belum diisi, toko tetap jalan manual).
 // Dipakai untuk mencatat order + mengecek stok key. Server-side saja.
 async function sbCall(path, method, body) {
-  const r = await fetch(`${process.env.SUPABASE_URL}/rest/v1/${path}`, {
+  const r = await fetch(`${supabaseBase()}/rest/v1/${path}`, {
     method,
     headers: {
       "Content-Type": "application/json",
@@ -151,14 +161,14 @@ module.exports = async (req, res) => {
     if (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
       try {
         await sbCall("orders", "POST", { invoice, transaction_id: transactionId, product, duration, amount: totalAmount, name, wa, status: "pending" });
-      } catch (e) { console.warn("Supabase order insert gagal:", String(e).slice(0, 120)); }
+      } catch (e) { console.warn("Supabase order insert gagal:", errDetail(e).slice(0, 300)); }
       if (DIGITAL.has(product)) {
         hasStock = true; // produk digital selalu tersedia, tidak pakai stok key
       } else {
         try {
           const stock = await sbCall(`licenses?product=eq.${encodeURIComponent(product)}&duration=eq.${encodeURIComponent(duration)}&status=eq.AVAILABLE&select=id&limit=1`, "GET");
           hasStock = Array.isArray(stock) && stock.length > 0;
-        } catch (e) { console.warn("Supabase stock check gagal:", String(e).slice(0, 120)); }
+        } catch (e) { console.warn("Supabase stock check gagal:", errDetail(e).slice(0, 300)); }
       }
     }
 

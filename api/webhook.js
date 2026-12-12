@@ -1,3 +1,13 @@
+
+function supabaseBase() {
+  let u = (process.env.SUPABASE_URL || "").trim().replace(/\/+$/, "");
+  if (u && !/^https?:\/\//i.test(u)) u = "https://" + u;
+  return u;
+}
+function errDetail(e) {
+  const c = e && e.cause;
+  return String(e && e.message || e) + (c ? ` [cause: ${c.code || ""} ${c.message || c}]` : "");
+}
 // JAVASTORE backend — penerima webhook NexaPayz (notifikasi saat transaksi lunas)
 // Env: NEXAPAYZ_WEBHOOK_SECRET (Secret Webhook dari Profil NexaPayz, diisi di dashboard Vercel)
 // NexaPayz mengirim POST dengan header:
@@ -23,7 +33,7 @@ function readRaw(req) {
 
 // Supabase (opsional — kalau env var belum diisi, webhook tetap balas 200).
 async function sbRpc(fn, args) {
-  const r = await fetch(`${process.env.SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+  const r = await fetch(`${supabaseBase()}/rest/v1/rpc/${fn}`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -87,7 +97,7 @@ module.exports = async (req, res) => {
           const code = await sbRpc("claim_license_for_transaction", { p_transaction_id: invoiceId });
           console.log("KEY CLAIMED:", invoiceId, "->", code || "(stok habis / order tidak ditemukan)");
         } catch (e) {
-          console.warn("Klaim key gagal:", String(e).slice(0, 200));
+          console.warn("Klaim key gagal:", errDetail(e).slice(0, 300));
         }
       }
     } else {
