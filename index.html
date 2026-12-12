@@ -85,7 +85,7 @@
   .cbody .from{color:var(--mut);font-size:11px;margin-top:4px}
   .cbody .pr{font-weight:900;font-size:15px}
   .cbody .stock{color:#4ade80;font-size:12px;font-weight:800;margin-top:3px;margin-bottom:9px}
-  .cbody .stock.empty{color:#fb923c}
+  .cbody .stock.habis{color:#fb923c}
   .dur em.st{display:block;color:#4ade80;font-style:normal;font-size:11px;font-weight:800}
   @media(min-width:900px){.cbody .pr{font-size:17px}}
   .pr-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -104,11 +104,11 @@
   @keyframes waPulse{0%,100%{box-shadow:0 6px 20px rgba(37,211,102,.45),0 0 0 0 rgba(37,211,102,.4)}50%{box-shadow:0 6px 20px rgba(37,211,102,.45),0 0 0 10px rgba(37,211,102,0)}}
   .card.maint{opacity:.85}
   .buy.maint{background:#3a3f5c;color:#cbd5e1;cursor:not-allowed;animation:none}
-  .buy.empty{background:linear-gradient(180deg,#7f1d1d,#991b1b);color:#fecaca;cursor:not-allowed;animation:none;font-size:12px}
-  .primary.empty{background:linear-gradient(180deg,#7f1d1d,#991b1b);color:#fecaca;cursor:not-allowed}
+  .buy.habis{background:linear-gradient(180deg,#7f1d1d,#991b1b);color:#fecaca;cursor:not-allowed;animation:none;font-size:12px}
+  .primary.habis{background:linear-gradient(180deg,#7f1d1d,#991b1b);color:#fecaca;cursor:not-allowed}
   .primary:disabled{opacity:.85}
-  .dur.empty{opacity:.55;cursor:not-allowed}
-  .dur em.st.empty{color:#fb923c}
+  .dur.habis{opacity:.55;cursor:not-allowed}
+  .dur em.st.habis{color:#fb923c}
   .err{display:none;color:#f87171;font-size:12px;font-weight:700;margin-top:6px}
   .err.show{display:block}
   input.invalid{border-color:#ef4444 !important}
@@ -527,19 +527,19 @@ async function loadStock(){
 function durButtonHTML(p, d, pr){
   const n = stockFor(p.id, d);
   const empty = !p.digital && STOCK_LOADED && n <= 0;
-  const st = p.digital ? "" : (!STOCK_LOADED ? `<em class="st">Cek stok…</em>` : (n > 0 ? `<em class="st">Stok: ${n}</em>` : `<em class="st empty">Stok lagi kosong nih!</em>`));
-  return `<button class="dur${d===selectedDur && !empty ? " active" : ""}${empty ? " empty" : ""}" ${empty ? "disabled" : `onclick="pickDur(this,'${d}',${pr})"`}><b>${d}</b><span>${fmt(pr)}<s>${fmt(wasPrice(pr, p.disc))}</s></span>${st}</button>`;
+  const st = p.digital ? "" : (!STOCK_LOADED ? `<em class="st">Cek stok…</em>` : (n > 0 ? `<em class="st">Stok: ${n}</em>` : `<em class="st habis">Stok lagi kosong nih!</em>`));
+  return `<button class="dur${d===selectedDur && !empty ? " active" : ""}${empty ? " habis" : ""}" ${empty ? "disabled" : `onclick="pickDur(this,'${d}',${pr})"`}><b>${d}</b><span>${fmt(pr)}<s>${fmt(wasPrice(pr, p.disc))}</s></span>${st}</button>`;
 }
 function updateBuyButton(){
   const btn = document.getElementById("buy-btn");
   if (!btn || !currentProduct) return;
   if (!currentProduct.digital && !STOCK_LOADED) {
-    btn.disabled = true; btn.classList.remove("empty"); btn.textContent = "CEK STOK DULU…"; return;
+    btn.disabled = true; btn.classList.remove("habis"); btn.textContent = "CEK STOK DULU…"; return;
   }
   if (!currentProduct.digital && stockFor(currentProduct.id, selectedDur) <= 0) {
-    btn.disabled = true; btn.classList.add("empty"); btn.textContent = "Oops! Stok belum ready!"; return;
+    btn.disabled = true; btn.classList.add("habis"); btn.textContent = "Oops! Stok belum ready!"; return;
   }
-  btn.disabled = false; btn.classList.remove("empty");
+  btn.disabled = false; btn.classList.remove("habis");
   btn.innerHTML = `BUAT PESANAN — <span id="ord-total">${fmt(selectedPrice)}</span>`;
 }
 function paintModalStock(){
@@ -565,10 +565,10 @@ function cardHTML(p, i){
   const buyBtn = p.maintenance
     ? '<span class="buy maint">Maintenance</span>'
     : (!p.digital && STOCK_LOADED && stockTotal(p.id) <= 0)
-    ? '<span class="buy empty">Oops! Stok belum ready!</span>'
+    ? '<span class="buy habis">Oops! Stok belum ready!</span>'
     : `<span class="buy"><svg class="icn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h2l2.4 12.4A2 2 0 0 0 9.4 17H18a2 2 0 0 0 2-1.6L21.5 8H6"/><circle cx="10" cy="21" r="1.4"/><circle cx="18" cy="21" r="1.4"/></svg> Beli</span>`;
   const st = stockTotal(p.id);
-  const stockLine = p.digital ? `<div class="stock">DIGITAL • INSTAN</div>` : (st > 0 ? `<div class="stock${st <= 2 ? " low" : ""}">${st <= 2 ? "STOK MENIPIS: " + st : "STOK: " + st} • INSTAN</div>` : `<div class="stock empty">Stok lagi kosong nih!</div>`);
+  const stockLine = p.digital ? `<div class="stock">DIGITAL • INSTAN</div>` : (st > 0 ? `<div class="stock${st <= 2 ? " low" : ""}">${st <= 2 ? "STOK MENIPIS: " + st : "STOK: " + st} • INSTAN</div>` : `<div class="stock habis">Stok lagi kosong nih!</div>`);
   return `<article class="card reveal${p.maintenance ? " maint" : ""}${(p.bestseller && !p.maintenance) ? " bestseller" : ""}" style="--d:${(i || 0) * 70}ms" onclick="openCheckout('${p.id}')">
     ${thumb}
     <div class="cbody">
