@@ -49,6 +49,6 @@ module.exports = async (req, res) => {
     return res.status(200).json({ stock, updatedAt: new Date().toISOString() });
   } catch (e) {
     console.error("Supabase stock gagal:", errDetail(e), "host:", (() => { try { return new URL(supabaseBase()).host; } catch { return "URL-TIDAK-VALID"; } })());
-    return res.status(500).json({ stock: {}, error: "Gagal membaca stok", detail: errDetail(e) });
+    return res.status(500).json({ stock: {}, error: "Gagal membaca stok", detail: (e && e.cause && e.cause.code) || String(e && e.message || e) });
   }
 };
