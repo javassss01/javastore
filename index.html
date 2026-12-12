@@ -396,31 +396,70 @@ const BACKEND_URL = "https://javastore-two.vercel.app";
 // backend ikut memverifikasi tokennya (env GOOGLE_CLIENT_ID di Vercel
 // harus diisi nilai yang sama).
 const GOOGLE_CLIENT_ID = "476464415271-7fcuo82lhm53url3hqehgdb80gub1kbr.apps.googleusercontent.com";
-let googleUser = null; // {credential, name, email, exp}
+let googleUser = null; // {credential, name, email, exp} — credential bisa kedaluwarsa
 function googleIdToken(){ return googleUser && googleUser.exp * 1000 > Date.now() ? googleUser.credential : ""; }
 function decodeJwtPayload(jwt){ try { const b = jwt.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"); return JSON.parse(decodeURIComponent(escape(atob(b)))); } catch (_) { return {}; } }
-function restoreGoogleUser(){ try { const g = JSON.parse(sessionStorage.getItem("javastore_google") || "null"); if (g && g.exp * 1000 > Date.now()) googleUser = g; } catch (_) {} }
+/* Login disimpan di localStorage (bukan sessionStorage) supaya tetap
+   ingat setelah Chrome ditutup. Token Google sendiri umurnya ~1 jam;
+   setelah kedaluwarsa, One Tap auto-select memperbaruinya diam-diam
+   untuk akun yang sama, jadi pembeli tidak perlu login ulang manual. */
+function restoreGoogleUser(){
+  try {
+    let g = JSON.parse(localStorage.getItem("javastore_google") || "null");
+    if (!g) { // migrasi dari penyimpanan lama
+      g = JSON.parse(sessionStorage.getItem("javastore_google") || "null");
+      if (g) localStorage.setItem("javastore_google", JSON.stringify(g));
+    }
+    if (g && g.email) googleUser = g;
+  } catch (_) {}
+}
 restoreGoogleUser();
 function onGoogleCredential(resp){
   const payload = decodeJwtPayload(resp.credential);
   googleUser = { credential: resp.credential, name: payload.name || "", email: payload.email || "", exp: payload.exp || 0 };
-  try { sessionStorage.setItem("javastore_google", JSON.stringify(googleUser)); } catch (_) {}
+  try { localStorage.setItem("javastore_google", JSON.stringify(googleUser)); } catch (_) {}
   if (window.__pendingCheckout) { const id = window.__pendingCheckout; window.__pendingCheckout = ""; openCheckout(id); }
 }
-function googleLogout(){ googleUser = null; try { sessionStorage.removeItem("javastore_google"); } catch (_) {} if (window.google && google.accounts) google.accounts.id.disableAutoSelect(); closeModal(); }
+function googleLogout(){
+  googleUser = null;
+  try { localStorage.removeItem("javastore_google"); sessionStorage.removeItem("javastore_google"); } catch (_) {}
+  if (window.google && google.accounts) google.accounts.id.disableAutoSelect();
+  closeModal();
+}
+function initGoogle(){
+  if (window.__gisInit) return true;
+  if (!(window.google && google.accounts && google.accounts.id)) return false;
+  google.accounts.id.initialize({
+    client_id: GOOGLE_CLIENT_ID,
+    callback: onGoogleCredential,
+    auto_select: true,
+    cancel_on_tap_outside: false,
+    itp_support: true,
+    use_fedcm_for_prompt: true,
+  });
+  window.__gisInit = true;
+  return true;
+}
+/* Perbarui token diam-diam untuk pembeli yang sudah pernah login. */
+function promptGoogleAuto(tries){
+  if (!GOOGLE_CLIENT_ID || googleIdToken() || !googleUser) return;
+  if (!initGoogle()) { if ((tries || 0) < 20) setTimeout(() => promptGoogleAuto((tries || 0) + 1), 300); return; }
+  google.accounts.id.prompt();
+}
+window.addEventListener("load", () => promptGoogleAuto(0));
 function renderGoogleButton(){
   const el = document.getElementById("google-btn");
   if (!el) return;
-  if (window.google && google.accounts && google.accounts.id) {
-    google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onGoogleCredential });
+  if (initGoogle()) {
     google.accounts.id.renderButton(el, { theme: "filled_blue", size: "large", shape: "pill", text: "signin_with", width: 280 });
+    if (googleUser && !googleIdToken()) google.accounts.id.prompt();
   } else { setTimeout(renderGoogleButton, 300); }
 }
 function openGoogleLogin(productId){
   window.__pendingCheckout = productId || "";
   document.getElementById("sheet").innerHTML = `
     <h2>LOGIN DULU YA</h2>
-    <p class="desc">Buat keamanan, checkout di JAVASTORE wajib login pakai akun Google. Order dan key lisensi kamu bakal terikat ke akun itu, jadi nggak bisa diambil orang lain.</p>
+    ${googleUser ? `<p class="desc">Melanjutkan sebagai <b>${googleUser.email}</b>… kalau tidak otomatis, ketuk tombol di bawah.</p>` : `<p class="desc">Buat keamanan, checkout di JAVASTORE wajib login pakai akun Google. Order dan key lisensi kamu bakal terikat ke akun itu, jadi nggak bisa diambil orang lain.</p>`}
     <div id="google-btn" style="display:flex;justify-content:center;margin:18px 0"></div>
     <button class="ghost" onclick="closeModal()">Batal</button>`;
   document.getElementById("modal").classList.add("open");
