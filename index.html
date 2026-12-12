@@ -187,6 +187,8 @@
   .qrframe .ph .big{font-size:52px}
   .qrframe .ph b{display:block;margin-top:6px;font-size:15px}
   .qrframe .ph span{font-size:12px;color:#555}
+  .qr-spin{width:44px;height:44px;margin:0 auto 10px;border-radius:50%;border:5px solid #dbeafe;border-top-color:#1e63e8;animation:qrSpin .8s linear infinite}
+  @keyframes qrSpin{to{transform:rotate(360deg)}}
   .qris-on{display:inline-block;margin-top:12px;background:#052e16;color:#4ade80;border:1px solid #14532d;padding:6px 14px;border-radius:999px;font-size:13px;font-weight:800}
   .pay .cta-pay{width:100%;margin-top:16px;background:linear-gradient(180deg,#4a90ff,#1e63e8);color:#fff;border:0;padding:15px;border-radius:13px;font-weight:900;font-size:16px;cursor:pointer}
   .paylinks{display:flex;justify-content:space-between;margin-top:14px;font-size:13px;font-weight:700;color:var(--mut)}
@@ -319,10 +321,10 @@
     <h3>INSTRUKSI PEMBAYARAN</h3>
     <div class="qrbox">
       <div class="qrframe" id="qrframe">
-        <img src="images/qris.jpg" alt="QRIS JAVASTORE — scan untuk bayar">
+        <div class="ph"><div class="qr-spin"></div><b>Membuat QRIS…</b><span>QRIS dinamis NexaPayz sedang dibuat untuk order ini</span></div>
       </div>
       <span class="qris-on">QRIS AKTIF</span>
-      <p style="color:var(--mut);font-size:13px;margin-top:10px;line-height:1.6"><b style="color:#fff">QRIS All Payment</b><br>Scan QR di atas menggunakan aplikasi m-banking atau e-wallet pilihan Anda.<br><span style="font-size:12px">Nama merchant yang muncul: <b style="color:#fff">JADESTELAMOUR</b> — itu QRIS resmi JAVASTORE.</span></p>
+      <p style="color:var(--mut);font-size:13px;margin-top:10px;line-height:1.6"><b style="color:#fff">QRIS All Payment</b><br>Scan QR di atas menggunakan aplikasi m-banking atau e-wallet pilihan Anda.<br><span style="font-size:12px">QRIS ini dibuat khusus untuk order kamu dengan nominal persis seperti total di atas — bayar sesuai nominal itu ya.</span></p>
       <p style="color:#ffb020;font-size:13px;margin-top:10px;line-height:1.6"><b>PERHATIAN:</b> Bayar QR di halaman ini saja, dengan nominal yang tampil (ada kode uniknya). Jangan transfer manual ke DANA — transfer manual tidak terdeteksi sistem, key tidak akan muncul otomatis.</p>
     </div>
   </div>
@@ -373,12 +375,11 @@
   <div class="sheet" id="sheet"></div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 const WA = "6281912733875";
-/* Backend otomatis NexaPayz (Vercel). Isi URL Vercel setelah deploy, misal "https://javastore.vercel.app".
-   Kosong = website tetap jalan dengan QRIS statis + konfirmasi manual WA. */
+/* Backend otomatis NexaPayz (Vercel). Semua QRIS pembayaran dibuat
+   dinamis per order oleh NexaPayz — tidak ada QRIS statis di website. */
 const BACKEND_URL = "https://javastore-two.vercel.app";
 // Login Google wajib checkout. Isi dengan OAuth Client ID dari Google
 // Cloud Console (publik, aman tampil di frontend). Selama kosong,
@@ -691,12 +692,6 @@ function createOrder(){
 }
 /* --- Pembayaran otomatis NexaPayz: QRIS dinamis per order + cek status --- */
 let pollInt = null;
-function renderQR(qrString){
-  const qr = qrcode(0, "M");
-  qr.addData(qrString);
-  qr.make();
-  document.getElementById("qrframe").innerHTML = qr.createImgTag(5, 8);
-}
 // NexaPayz mengembalikan gambar QRIS jadi (qris_image), bukan qr_string.
 function renderQRImage(qrisImage){
   const img = document.createElement("img");
@@ -784,7 +779,7 @@ function startPolling(transactionId, wa){
 function restoreOrder(){
   let o = null;
   try { o = JSON.parse(localStorage.getItem("javastore_order") || "null"); } catch (_) {}
-  if (!o || !o.transactionId || !o.expiresAt) return;
+  if (!o || !o.transactionId || !o.expiresAt || !o.qris_image) { clearStoredOrder(); return; }
   if (new Date(o.expiresAt).getTime() <= Date.now()) { clearStoredOrder(); return; }
   document.getElementById("inv-id").textContent = o.invoice;
   document.getElementById("inv-name").textContent = o.name;
@@ -804,7 +799,7 @@ function restoreOrder(){
   document.getElementById("wa-fallback").style.display = "none";
   const restoredMsg = restoredDigital ? "saya sudah bayar tapi link download belum muncul." : "saya sudah bayar tapi key belum muncul.";
   document.getElementById("wa-fallback").href = "https://wa.me/" + WA + "?text=" + encodeURIComponent(`Halo JAVASTORE, ${restoredMsg}\nInvoice: ${o.invoice}\nNama: ${o.name}\nProduk: ${o.productName} - ${o.duration}\nTotal: ${fmt(o.total)}\nMohon bantuannya ya.`);
-  if (o.qris_image) renderQRImage(o.qris_image); else if (o.qr_string) renderQR(o.qr_string);
+  renderQRImage(o.qris_image);
   window.__txId = o.transactionId;
   window.__deadline = new Date(o.expiresAt).getTime();
   document.getElementById("home").classList.add("hidden");
@@ -817,7 +812,9 @@ function restoreOrder(){
 async function initDynamicQR(inv, amount, name, wa){
   if (pollInt) { clearInterval(pollInt); pollInt = null; }
   window.__txId = "";
-  if (!BACKEND_URL) return; // belum deploy backend: pakai QRIS statis seperti biasa
+  window.__lastOrder = { inv, amount, name, wa };
+  document.getElementById("qrframe").innerHTML = '<div class="ph"><div class="qr-spin"></div><b>Membuat QRIS…</b><span>QRIS dinamis NexaPayz sedang dibuat untuk order ini</span></div>';
+  document.getElementById("pay-status").textContent = "MENUNGGU PEMBAYARAN";
   try {
     const r = await fetch(BACKEND_URL + "/api/create-payment", {
       method: "POST",
@@ -843,8 +840,21 @@ async function initDynamicQR(inv, amount, name, wa){
     } catch (_) {}
     startPolling(data.transactionId, wa);
   } catch (e) {
-    console.warn("QRIS dinamis gagal, pakai QRIS statis:", e);
+    console.warn("QRIS NexaPayz gagal dibuat:", e);
+    document.getElementById("qrframe").innerHTML = '<div class="ph"><b style="color:#b91c1c">QRIS gagal dibuat</b><span>Jangan bayar QR apa pun dulu. Coba lagi, atau hubungi admin.</span></div>';
+    document.getElementById("pay-status").textContent = "GAGAL MEMBUAT QRIS";
+    const note = document.getElementById("pending-note");
+    note.style.display = "";
+    note.innerHTML = '<p style="color:#f87171;font-size:14px;line-height:1.7;margin-bottom:12px">Pembayaran belum bisa dibuat. Periksa koneksi lalu coba lagi — order kamu belum ditagih apa pun.</p><button class="cta-pay" onclick="retryDynamicQR()">COBA LAGI</button>';
+    document.getElementById("wa-fallback").style.display = "";
   }
+}
+function retryDynamicQR(){
+  const o = window.__lastOrder;
+  if (!o) return;
+  const note = document.getElementById("pending-note");
+  note.innerHTML = '<p style="color:var(--mut);font-size:14px;line-height:1.7">Menunggu pembayaran…<br>Key lisensi akan muncul otomatis di halaman ini begitu pembayaran terdeteksi.</p>';
+  initDynamicQR(o.inv, o.amount, o.name, o.wa);
 }
 function goCara(){
   showHome();
