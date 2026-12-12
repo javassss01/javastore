@@ -362,7 +362,7 @@ const BACKEND_URL = "https://javastore-two.vercel.app";
 // checkout jalan seperti biasa; begitu terisi, login jadi wajib dan
 // backend ikut memverifikasi tokennya (env GOOGLE_CLIENT_ID di Vercel
 // harus diisi nilai yang sama).
-const GOOGLE_CLIENT_ID = "";
+const GOOGLE_CLIENT_ID = "476464415271-7fcuo82lhm53url3hqehgdb80gub1kbr.apps.googleusercontent.com";
 let googleUser = null; // {credential, name, email, exp}
 function googleIdToken(){ return googleUser && googleUser.exp * 1000 > Date.now() ? googleUser.credential : ""; }
 function decodeJwtPayload(jwt){ try { const b = jwt.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"); return JSON.parse(decodeURIComponent(escape(atob(b)))); } catch (_) { return {}; } }
