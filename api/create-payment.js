@@ -11,6 +11,7 @@ const PRICES = {
   dripclient: [10000, 20000, 45000, 70000, 80000],
   aimhack: [4500, 7000, 12000, 18000, 23000, 35000, 70000, 140000],
   promptbypass: [10000],
+  testproduk: [300],
 };
 
 const NEXAPAYZ_API = "https://nexapayz.alluffystore.my.id";

@@ -544,11 +544,14 @@ const PRODUCTS = [
   {id:"promptbypass", disc:50, name:"PROMPT BYPASS AI", maintenance:false, platforms:["android","ios","pc"], platLabel:"SEMUA DEVICE", img:"images/promptbypass.jpg", start:10000, popular:false, digital:true, file:"files/prompt-bypass-ai.zip",
    desc:"PROMPT BYPASS AI — paket prompt sekali beli (file ZIP). Bayar QRIS, link download muncul otomatis setelah lunas.",
    prices:[["SEKALI BELI",10000]]},
+  {id:"testproduk", disc:0, name:"PRODUK TES", maintenance:false, platforms:["android"], platLabel:"TES PEMBAYARAN", img:"", start:300, popular:false,
+   desc:"Produk khusus tes pembayaran Rp300. Key dikirim otomatis setelah lunas.",
+   prices:[["TES",300]]},
 ];
 const fmt = n => "Rp " + n.toLocaleString("id-ID");
 /* Harga coret: harga jual adalah harga setelah hemat disc% dari harga coret,
    dibulatkan ke kelipatan Rp500 terdekat. Ubah disc per produk di PRODUCTS. */
-function wasPrice(price, disc){ return Math.round(price / (1 - (disc || 0) / 100) / 500) * 500; }
+function wasPrice(price, disc){ if (!disc) return price; return Math.round(price / (1 - disc / 100) / 500) * 500; }
 function hematPct(price, disc){ const w = wasPrice(price, disc); return w > price ? Math.round((1 - price / w) * 100) : 0; }
 let activeFilter = "all";
 let currentProduct = null, selectedDur = null, selectedPrice = null, countdownInt = null;
@@ -620,7 +623,7 @@ function durButtonHTML(p, d, pr){
   const n = stockFor(p.id, d);
   const empty = !p.digital && STOCK_LOADED && n <= 0;
   const st = p.digital ? "" : (!STOCK_LOADED ? `<em class="st">Cek stok…</em>` : (n > 0 ? `<em class="st">Stok: ${n}</em>` : `<em class="st habis">Stok lagi kosong nih!</em>`));
-  return `<button class="dur${d===selectedDur && !empty ? " active" : ""}${empty ? " habis" : ""}" ${empty ? "disabled" : `onclick="pickDur(this,'${d}',${pr})"`}><b>${d}</b><span>${fmt(pr)}<s>${fmt(wasPrice(pr, p.disc))}</s></span>${st}</button>`;
+  return `<button class="dur${d===selectedDur && !empty ? " active" : ""}${empty ? " habis" : ""}" ${empty ? "disabled" : `onclick="pickDur(this,'${d}',${pr})"`}><b>${d}</b><span>${fmt(pr)}${wasPrice(pr,p.disc)>pr?`<s>${fmt(wasPrice(pr, p.disc))}</s>`:""}</span>${st}</button>`;
 }
 function updateBuyButton(){
   const btn = document.getElementById("buy-btn");
@@ -666,7 +669,7 @@ function cardHTML(p, i){
     <div class="cbody">
       <h3>${p.name}</h3>
       <div class="from">MULAI DARI</div>
-      <div class="pr-row"><div class="pr">${fmt(p.start)} <s>${fmt(wasPrice(p.start, p.disc))}</s></div><span class="hemat">HEMAT ${hematPct(p.start, p.disc)}%</span></div>
+      <div class="pr-row"><div class="pr">${fmt(p.start)}${wasPrice(p.start,p.disc)>p.start?` <s>${fmt(wasPrice(p.start, p.disc))}</s>`:""}</div>${hematPct(p.start,p.disc)>0?`<span class="hemat">HEMAT ${hematPct(p.start, p.disc)}%</span>`:""}</div>
       ${stockLine}
       ${buyBtn}
     </div>
