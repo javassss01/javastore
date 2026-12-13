@@ -11,7 +11,7 @@ const PRICES = {
   dripclient: [10000, 20000, 45000, 70000, 80000],
   aimhack: [4500, 7000, 12000, 18000, 23000, 35000, 70000, 140000],
   promptbypass: [10000],
-  testproduk: [300],
+  testproduk: [1000],
 };
 
 const NEXAPAYZ_API = "https://nexapayz.alluffystore.my.id";
@@ -200,6 +200,7 @@ module.exports = async (req, res) => {
     });
     const data = await r.json().catch(() => ({}));
     if (!r.ok) {
+      console.warn("NexaPayz menolak invoice:", r.status, JSON.stringify(data).slice(0, 300));
       return res.status(r.status).json({ error: "NexaPayz menolak request", detail: data.error || data.message || data.code || data });
     }
 
