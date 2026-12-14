@@ -267,10 +267,10 @@
 
   /* Transisi checkout meluncur pegas */
   .modal.open{animation:backdropIn .3s ease both}
-  .modal.open .sheet{animation:sheetSpring .55s cubic-bezier(.22,1.4,.36,1) both;transform-origin:bottom center}
+  .modal.open .sheet{animation:sheetSpring .45s cubic-bezier(.22,1,.36,1) both;transform-origin:bottom center}
   @keyframes backdropIn{from{background:rgba(0,0,0,0)}to{background:rgba(0,0,0,.78)}}
-  @keyframes sheetSpring{0%{transform:translateY(100%) scale(.98);opacity:.4}60%{transform:translateY(-12px) scale(1.005);opacity:1}80%{transform:translateY(5px)}100%{transform:translateY(0) scale(1);opacity:1}}
-  @media(min-width:640px){@keyframes sheetSpring{0%{transform:translateY(60px) scale(.94);opacity:0}60%{transform:translateY(-8px) scale(1.01);opacity:1}80%{transform:translateY(3px)}100%{transform:translateY(0) scale(1);opacity:1}}}
+  @keyframes sheetSpring{0%{transform:translateY(56px);opacity:0}100%{transform:translateY(0);opacity:1}}
+  @media(min-width:640px){@keyframes sheetSpring{0%{transform:translateY(24px) scale(.98);opacity:0}100%{transform:translateY(0) scale(1);opacity:1}}}}
   @media (prefers-reduced-motion: reduce){.modal.open,.modal.open .sheet{animation:none}}
 
   /* Kilau hologram menyapu gambar produk */
