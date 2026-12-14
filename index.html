@@ -147,7 +147,7 @@
   @keyframes lowPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.09)}}
   .cbody .stock.low{color:#f87171}
   /* --- Animasi scroll reveal --- */
-  .reveal{opacity:0;transform:translateY(28px) scale(.98);transition:opacity .7s cubic-bezier(.2,.8,.2,1),transform .7s cubic-bezier(.2,.8,.2,1);transition-delay:var(--d,0ms)}
+  .reveal{opacity:0;transform:translateY(48px) scale(.94);transition:opacity .7s cubic-bezier(.2,.8,.2,1),transform .7s cubic-bezier(.2,.8,.2,1);transition-delay:var(--d,0ms)}
   .reveal.in{opacity:1;transform:none}
   .card.reveal{transition:opacity .7s cubic-bezier(.2,.8,.2,1),transform .7s cubic-bezier(.2,.8,.2,1),border-color .25s ease,box-shadow .25s ease;transition-delay:var(--d,0ms),var(--d,0ms),0ms,0ms}
   .card.reveal.in{transition-delay:0ms}
@@ -272,6 +272,15 @@
   @keyframes sheetSpring{0%{transform:translateY(100%) scale(.98);opacity:.4}60%{transform:translateY(-12px) scale(1.005);opacity:1}80%{transform:translateY(5px)}100%{transform:translateY(0) scale(1);opacity:1}}
   @media(min-width:640px){@keyframes sheetSpring{0%{transform:translateY(60px) scale(.94);opacity:0}60%{transform:translateY(-8px) scale(1.01);opacity:1}80%{transform:translateY(3px)}100%{transform:translateY(0) scale(1);opacity:1}}}
   @media (prefers-reduced-motion: reduce){.modal.open,.modal.open .sheet{animation:none}}
+
+  /* Kilau hologram menyapu gambar produk */
+  .thumb::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(160,220,255,.22) 50%,transparent 70%);transform:translateX(-140%);animation:thumbShine 4.5s ease-in-out infinite;pointer-events:none;z-index:2}
+  @keyframes thumbShine{0%,55%{transform:translateX(-140%)}85%,100%{transform:translateX(140%)}}
+  /* FAQ */
+  .faq details{border-top:1px solid var(--line);padding:12px 2px}
+  .faq summary{cursor:pointer;font-weight:700;font-size:14px}
+  .faq p{color:var(--mut);font-size:13px;margin-top:8px;line-height:1.6}
+  @media (prefers-reduced-motion: reduce){.thumb::after{animation:none}}
 </style>
 </head>
 <body>
@@ -347,6 +356,16 @@
     <div class="row"><span class="k">3. Bayar QRIS</span><span class="v">Scan QR di halaman pembayaran</span></div>
     <div class="row"><span class="k">4. Tunggu Key Muncul Otomatis</span><span class="v">Key muncul di halaman begitu pembayaran terdeteksi (produk tanpa stok dikirim admin via WhatsApp)</span></div>
   </section>
+
+  <section class="box faq" id="faq" style="margin-bottom:28px">
+    <h3>FAQ</h3>
+    <details><summary>Bayarnya pakai apa?</summary><p>Semua pembayaran pakai QRIS, bisa scan dari e-wallet atau mobile banking apa pun yang mendukung QRIS. QR-nya dibuat khusus untuk pesananmu dan berlaku 20 menit.</p></details>
+    <details><summary>Key-nya dikirim gimana?</summary><p>Setelah pembayaran terdeteksi, key langsung muncul otomatis di halaman pembayaran. Key juga tersimpan di menu Pesanan Saya, jadi bisa dibuka lagi kapan pun selama login pakai akun Google yang sama.</p></details>
+    <details><summary>Kenapa harus login Google dulu?</summary><p>Buat keamanan pesananmu. Key terikat ke akun Google kamu, jadi orang lain nggak bisa ngambil key kamu cuma modal nomor invoice.</p></details>
+    <details><summary>Stok produk yang saya mau lagi kosong, gimana?</summary><p>Hubungi admin lewat WhatsApp, nanti dikabarin begitu stoknya masuk lagi.</p></details>
+    <details><summary>Sudah bayar tapi key belum muncul?</summary><p>Tunggu sebentar lalu refresh halaman pembayaran, atau cek di menu Pesanan Saya. Kalau masih belum muncul juga, hubungi admin lewat WhatsApp atau email admin@javascheat.my.id sambil sebut nomor invoice-nya.</p></details>
+    <details><summary>Bisa refund nggak?</summary><p>Kalau key yang diterima bermasalah atau nggak bisa dipakai, hubungi admin lewat WhatsApp atau email admin@javascheat.my.id, nanti dibantu cek dan dicarikan solusi.</p></details>
+  </section>
 </main>
 
 <!-- Payment page -->
@@ -421,7 +440,7 @@
     <p style="margin-top:8px">JAVASTORE adalah platform top-up game terpercaya dan termurah. Dapatkan harga terbaik dan proses instan 24 jam.</p>
     <div class="footcols">
       <div><h4>LAYANAN</h4><a href="#produk" onclick="showHome();return false">Top Up Game</a><a href="#produk" onclick="showHome();return false">Beli Voucher</a><a href="#produk" onclick="showHome();return false">VIP Mods</a></div>
-      <div><h4>DUKUNGAN</h4><a href="#cara" onclick="goCara();return false">Cara Beli</a><a href="#" onclick="openMyOrders();return false">Pesanan Saya</a><a href="#" onclick="openCheckOrder();return false">Cek Pesanan</a><a href="https://wa.me/6281912733875" target="_blank" rel="noopener">Hubungi Kami</a><a href="mailto:admin@javascheat.my.id?subject=Komplain%20/%20Bantuan%20JAVASTORE&body=Halo%20JAVASTORE%2C%0A%0ASaya%20mau%20mengajukan%20komplain%20/%20minta%20bantuan.%0A%0ANama%3A%0ANomor%20WhatsApp%3A%0AInvoice%20%28kalau%20ada%29%3A%0AProduk%3A%0AKendala%3A%0A%0ATerima%20kasih.">Komplain via Email</a><a href="https://whatsapp.com/channel/0029VbCN0ewEgGfUxvcwar3I" target="_blank" rel="noopener">Saluran WhatsApp</a><a href="#" onclick="showHome();return false">FAQ</a></div>
+      <div><h4>DUKUNGAN</h4><a href="#cara" onclick="goCara();return false">Cara Beli</a><a href="#" onclick="openMyOrders();return false">Pesanan Saya</a><a href="#" onclick="openCheckOrder();return false">Cek Pesanan</a><a href="https://wa.me/6281912733875" target="_blank" rel="noopener">Hubungi Kami</a><a href="mailto:admin@javascheat.my.id?subject=Komplain%20/%20Bantuan%20JAVASTORE&body=Halo%20JAVASTORE%2C%0A%0ASaya%20mau%20mengajukan%20komplain%20/%20minta%20bantuan.%0A%0ANama%3A%0ANomor%20WhatsApp%3A%0AInvoice%20%28kalau%20ada%29%3A%0AProduk%3A%0AKendala%3A%0A%0ATerima%20kasih.">Komplain via Email</a><a href="https://whatsapp.com/channel/0029VbCN0ewEgGfUxvcwar3I" target="_blank" rel="noopener">Saluran WhatsApp</a><a href="#faq">FAQ</a></div>
     </div>
     <p style="margin-top:16px">WhatsApp: <b>0819-1273-3875</b> • Order hanya via website ini.<br>Penggunaan produk mengikuti aturan game masing-masing. Harga dapat berubah sewaktu-waktu.</p>
   </div>
@@ -685,7 +704,7 @@ function cardHTML(p, i){
     : `<span class="buy"><svg class="icn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h2l2.4 12.4A2 2 0 0 0 9.4 17H18a2 2 0 0 0 2-1.6L21.5 8H6"/><circle cx="10" cy="21" r="1.4"/><circle cx="18" cy="21" r="1.4"/></svg> Beli</span>`;
   const st = stockTotal(p.id);
   const stockLine = p.digital ? `<div class="stock">DIGITAL • INSTAN</div>` : (st > 0 ? `<div class="stock${st <= 2 ? " low" : ""}">${st <= 2 ? "STOK MENIPIS: " + st : "STOK: " + st} • INSTAN</div>` : `<div class="stock habis">Stok lagi kosong nih!</div>`);
-  return `<article class="card reveal${p.maintenance ? " maint" : ""}${(p.bestseller && !p.maintenance) ? " bestseller" : ""}" style="--d:${(i || 0) * 70}ms" onclick="openCheckout('${p.id}')">
+  return `<article class="card reveal${p.maintenance ? " maint" : ""}${(p.bestseller && !p.maintenance) ? " bestseller" : ""}" style="--d:${(i || 0) * 110}ms" onclick="openCheckout('${p.id}')">
     ${thumb}
     <div class="cbody">
       <h3>${p.name}</h3>
