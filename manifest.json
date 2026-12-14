@@ -1,0 +1,16 @@
+{
+  "name": "JAVASTORE",
+  "short_name": "JAVASTORE",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#04081a",
+  "theme_color": "#04081a",
+  "icons": [
+    {
+      "src": "images/logo.jpg",
+      "sizes": "480x480",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}
