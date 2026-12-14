@@ -281,6 +281,15 @@
   .faq summary{cursor:pointer;font-weight:700;font-size:14px}
   .faq p{color:var(--mut);font-size:13px;margin-top:8px;line-height:1.6}
   @media (prefers-reduced-motion: reduce){.thumb::after{animation:none}}
+
+  /* Splash sinematik: logo zoom-in, judul naik */
+  .splash-logo{animation:splashZoom 1.6s cubic-bezier(.22,1,.36,1) both}
+  @keyframes splashZoom{0%{transform:scale(.55);opacity:0;filter:brightness(.6)}55%{transform:scale(1.06);opacity:1;filter:brightness(1.15)}75%{transform:scale(1)}100%{transform:scale(1.04);opacity:1;filter:brightness(1.05)}}
+  #splash h1{animation:splashUp .9s .25s cubic-bezier(.22,1,.36,1) both}
+  #splash p{animation:splashUp .9s .4s cubic-bezier(.22,1,.36,1) both}
+  @keyframes splashUp{from{transform:translateY(18px);opacity:0}to{transform:translateY(0);opacity:1}}
+  #splash.hide{transform:scale(1.06);transition:opacity .5s,transform .5s}
+  @media (prefers-reduced-motion: reduce){.splash-logo,#splash h1,#splash p{animation:none}}
 </style>
 </head>
 <body>
