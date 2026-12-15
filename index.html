@@ -692,6 +692,26 @@ function toggleMenu(btn){
   btn.classList.toggle("on", buka);
 }
 
+/* URL per produk: /catalog/<id> */
+function produkDariURL(){
+  const m = location.pathname.match(/^\/catalog\/([a-z0-9-]+)/i);
+  if (m) return m[1].toLowerCase();
+  const q = new URLSearchParams(location.search).get("catalog");
+  return q ? q.toLowerCase() : "";
+}
+window.addEventListener("popstate", () => {
+  const id = produkDariURL();
+  if (id && PRODUCTS.some(x => x.id === id)) openCheckout(id);
+  else closeModal();
+});
+window.addEventListener("load", () => {
+  const id = produkDariURL();
+  if (id && PRODUCTS.some(x => x.id === id)) {
+    history.replaceState({produk:id}, "", "/catalog/" + id);
+    setTimeout(() => openCheckout(id), 600);
+  }
+});
+
 function stockFor(pid, dur){ return (STOCK[`${pid}|${dur}`] || 0); }
 function stockTotal(pid){
   const p = PRODUCTS.find(x => x.id === pid);
@@ -842,6 +862,7 @@ function restoreBuyer(){
 }
 function openCheckout(id){
   const p = PRODUCTS.find(x => x.id === id);
+  if (p && location.pathname !== "/catalog/" + p.id) history.pushState({produk:p.id}, "", "/catalog/" + p.id);
   if (p.maintenance) {
     document.getElementById("sheet").innerHTML = `
     <h2>${p.name}</h2>
@@ -886,6 +907,7 @@ function pickDur(btn, d, pr){
   updateBuyButton();
 }
 function closeModal(){
+  if (location.pathname.startsWith("/catalog/")) history.pushState({}, "", "/");
   const m = document.getElementById("modal");
   if (m.classList.contains("open") && !m.classList.contains("closing")) {
     m.classList.add("closing");

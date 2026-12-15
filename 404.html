@@ -1,0 +1,6 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><title>JAVASTORE</title>
+<script>
+  var m = location.pathname.match(/\/catalog\/([a-z0-9-]+)/i);
+  location.replace(m ? "/?catalog=" + encodeURIComponent(m[1].toLowerCase()) : "/");
+</script></head><body></body></html>
