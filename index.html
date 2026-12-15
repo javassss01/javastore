@@ -310,6 +310,22 @@
   .bar{background:#1a2033}
   .bar i{background:linear-gradient(90deg,#8a93a6,#fff,#aeb8cc,#fff);background-size:200% auto;animation:chromeFlow 1.6s linear infinite;box-shadow:0 0 14px rgba(230,238,255,.8)}
   @media (prefers-reduced-motion: reduce){.splash-logo,#splash h1,.bar i{animation:none}}
+
+  /* Animasi menu hamburger */
+  .burger{transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease}
+  .burger:active{transform:scale(.92)}
+  .burger svg path{transition:transform .35s cubic-bezier(.22,1,.36,1),opacity .2s ease;transform-origin:center;transform-box:fill-box}
+  .burger.on{border-color:#dbe4f5;box-shadow:0 0 16px rgba(219,228,245,.35)}
+  .burger.on svg path:nth-child(1){transform:translateY(6px) rotate(45deg)}
+  .burger.on svg path:nth-child(2){opacity:0;transform:scaleX(.2)}
+  .burger.on svg path:nth-child(3){transform:translateY(-6px) rotate(-45deg)}
+  .menu{display:block;max-height:0;opacity:0;overflow:hidden;padding:0 8px;margin:0;border-color:transparent;transform:translateY(-8px);transition:max-height .45s cubic-bezier(.22,1,.36,1),opacity .3s ease,transform .4s cubic-bezier(.22,1,.36,1),padding .4s ease,margin .4s ease}
+  .menu.open{max-height:640px;opacity:1;padding:8px;margin:0 0 10px;border-color:var(--line);transform:translateY(0)}
+  .menu a,.menu-profil,.menu-login,.menu-profil-aksi{opacity:0;transform:translateX(-14px);transition:opacity .3s ease,transform .35s cubic-bezier(.22,1,.36,1)}
+  .menu.open a,.menu.open .menu-profil,.menu.open .menu-login,.menu.open .menu-profil-aksi{opacity:1;transform:translateX(0)}
+  .menu.open #menu-profil>*:nth-child(1){transition-delay:.05s}
+  .menu.open a:nth-of-type(1){transition-delay:.08s}.menu.open a:nth-of-type(2){transition-delay:.12s}.menu.open a:nth-of-type(3){transition-delay:.16s}.menu.open a:nth-of-type(4){transition-delay:.2s}.menu.open a:nth-of-type(5){transition-delay:.24s}.menu.open a:nth-of-type(6){transition-delay:.28s}.menu.open a:nth-of-type(7){transition-delay:.32s}.menu.open a:nth-of-type(8){transition-delay:.36s}.menu.open a:nth-of-type(9){transition-delay:.4s}
+  @media (prefers-reduced-motion: reduce){.menu,.menu a,.burger svg path{transition:none}}
 </style>
 </head>
 <body>
@@ -326,7 +342,7 @@
 <header>
   <div class="wrap nav">
     <div class="brand"><img class="lg" src="images/logo.jpg?v=2" alt="JAVASCHEAT"><b>JAVASTORE</b></div>
-    <button class="burger" onclick="document.getElementById('menu').classList.toggle('open')" aria-label="Menu"><svg class="icn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <button class="burger" onclick="toggleMenu(this)" aria-label="Menu"><svg class="icn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg></button>
   </div>
   <div class="wrap"><div class="menu" id="menu">
     <div id="menu-profil"></div>
@@ -663,6 +679,12 @@ car.addEventListener("touchend", e => {
   if (Math.abs(dx) > 40) goSlide((slideIdx + (dx < 0 ? 1 : slides.length - 1)) % slides.length);
   touchX = null;
 }, {passive:true});
+
+function toggleMenu(btn){
+  const m = document.getElementById("menu");
+  const buka = m.classList.toggle("open");
+  btn.classList.toggle("on", buka);
+}
 
 function stockFor(pid, dur){ return (STOCK[`${pid}|${dur}`] || 0); }
 function stockTotal(pid){
