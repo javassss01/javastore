@@ -332,6 +332,10 @@
   button,a,summary,.card,.dur,.cta{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   button:focus,a:focus,summary:focus{outline:none}
   ::selection{background:rgba(219,228,245,.35);color:#fff}
+
+  .lang-btn{background:var(--card);border:1px solid var(--line);color:#fff;height:42px;padding:0 13px;border-radius:12px;font-weight:800;font-size:13px;cursor:pointer;transition:transform .2s ease,border-color .2s ease}
+  .lang-btn:active{transform:scale(.94)}
+  .nav{gap:8px}
 </style>
 </head>
 <body>
@@ -348,6 +352,7 @@
 <header>
   <div class="wrap nav">
     <div class="brand"><img class="lg" src="/images/logo.jpg?v=2" alt="JAVASCHEAT"><b>JAVASTORE</b></div>
+    <button class="lang-btn" id="lang-btn" onclick="toggleLang()" aria-label="Language">EN</button>
     <button class="burger" onclick="toggleMenu(this)" aria-label="Menu"><svg class="icn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg></button>
   </div>
   <div class="wrap"><div class="menu" id="menu">
@@ -711,6 +716,52 @@ window.addEventListener("load", () => {
     setTimeout(() => openCheckout(id), 600);
   }
 });
+
+/* Toggle bahasa ID/EN */
+const EN = {
+"Beranda":"Home","Produk":"Products","Cara Beli":"How to Buy","Pesanan Saya":"My Orders","Cek Pesanan":"Check Order","Informasi":"Info","Hubungi Admin (WhatsApp)":"Contact Admin (WhatsApp)","Komplain / Bantuan (Email)":"Complaint / Help (Email)",
+"Solusi terbaik untuk gamer Indonesia. Harga termurah, proses instan.":"The best solution for Indonesian gamers. Lowest prices, instant process.",
+"BUY KEY GAME SEKARANG!":"BUY GAME KEYS NOW!",
+"X REG, PHANTOM, CH3AT GPT, DRIP WIRE, DRIP CLIENT, AIMHACK, dan PROMPT BYPASS AI — dari 1 jam sampai 30 hari.":"X REG, PHANTOM, CH3AT GPT, DRIP WIRE, DRIP CLIENT, AIMHACK, and PROMPT BYPASS AI — from 1 hour to 30 days.",
+"LIHAT PRODUK POPULER":"SEE POPULAR PRODUCTS",
+"Produk berstok: bayar, key muncul otomatis di halaman ini tanpa tunggu admin.":"In-stock products: pay and your key appears automatically on this page, no waiting for admin.",
+"BELI AIMHACK SEKARANG":"BUY AIMHACK NOW",
+"SEMUA":"ALL","PRODUK POPULER":"POPULAR PRODUCTS","KOLEKSI PRODUK PILIHAN TERBAIK KHUSUS UNTUK ANDA":"THE BEST SELECTED PRODUCTS JUST FOR YOU",
+"Produk tidak ditemukan. Coba kata kunci lain.":"Product not found. Try another keyword.",
+"100% AMAN":"100% SAFE","Transaksi aman, harga jelas tanpa biaya tersembunyi.":"Safe transactions, clear prices with no hidden fees.",
+"PROSES CEPAT":"FAST PROCESS","Instan 0-1 menit setelah pembayaran dikonfirmasi.":"Instant, 0-1 minutes after payment is confirmed.",
+"Fast response via WhatsApp 0819-1273-3875.":"Fast response via WhatsApp 0819-1273-3875.",
+"Ribuan+ pengguna, harga termurah di kelasnya.":"Thousands of users, the lowest prices in its class.",
+"CARA BELI":"HOW TO BUY","1. Pilih produk & durasi":"1. Pick a product & duration","Klik Beli":"Click Buy",
+"2. Isi nama & WhatsApp":"2. Fill in name & WhatsApp","Untuk pengiriman lisensi":"For license delivery",
+"3. Bayar QRIS":"3. Pay with QRIS","Scan QR di halaman pembayaran":"Scan the QR on the payment page",
+"4. Tunggu Key Muncul Otomatis":"4. Wait for Your Key","Key muncul di halaman begitu pembayaran terdeteksi (produk tanpa stok dikirim admin via WhatsApp)":"Your key appears on the page once payment is detected (out-of-stock products are sent by admin via WhatsApp)",
+"Bayarnya pakai apa?":"How do I pay?","Key-nya dikirim gimana?":"How is my key delivered?","Kenapa harus login Google dulu?":"Why do I need to log in with Google?",
+"Stok produk yang saya mau lagi kosong, gimana?":"The product I want is out of stock, what now?","Sudah bayar tapi key belum muncul?":"I paid but my key hasn't appeared?","Bisa refund nggak?":"Can I get a refund?",
+"MULAI DARI":"STARTING FROM","Beli":"Buy","Maintenance":"Maintenance","Stok lagi kosong nih!":"Out of stock!","Oops! Stok belum ready!":"Oops! Stock not ready!"
+};
+let LANG = localStorage.getItem("javastore_lang") || "id";
+function applyLang(){
+  document.querySelectorAll("body *:not(script):not(style)").forEach(el => {
+    el.childNodes.forEach(n => {
+      if (n.nodeType !== 3) return;
+      if (!n.__id) n.__id = n.textContent;
+      const key = n.__id.trim();
+      if (LANG === "en" && EN[key]) n.textContent = n.__id.replace(key, EN[key]);
+      else n.textContent = n.__id;
+    });
+  });
+  const ph = document.getElementById("search");
+  if (ph) ph.placeholder = LANG === "en" ? "Search your favorite game or product." : "Cari game atau produk favoritmu.";
+  document.getElementById("lang-btn").textContent = LANG === "en" ? "ID" : "EN";
+  document.documentElement.lang = LANG;
+}
+function toggleLang(){
+  LANG = LANG === "en" ? "id" : "en";
+  localStorage.setItem("javastore_lang", LANG);
+  applyLang();
+}
+window.addEventListener("load", () => { if (LANG === "en") applyLang(); });
 
 function stockFor(pid, dur){ return (STOCK[`${pid}|${dur}`] || 0); }
 function stockTotal(pid){
