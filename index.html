@@ -326,6 +326,12 @@
   .menu.open #menu-profil>*:nth-child(1){transition-delay:.05s}
   .menu.open a:nth-of-type(1){transition-delay:.08s}.menu.open a:nth-of-type(2){transition-delay:.12s}.menu.open a:nth-of-type(3){transition-delay:.16s}.menu.open a:nth-of-type(4){transition-delay:.2s}.menu.open a:nth-of-type(5){transition-delay:.24s}.menu.open a:nth-of-type(6){transition-delay:.28s}.menu.open a:nth-of-type(7){transition-delay:.32s}.menu.open a:nth-of-type(8){transition-delay:.36s}.menu.open a:nth-of-type(9){transition-delay:.4s}
   @media (prefers-reduced-motion: reduce){.menu,.menu a,.burger svg path{transition:none}}
+
+  /* Hilangkan highlight biru saat klik/tap */
+  *{-webkit-tap-highlight-color:transparent}
+  button,a,summary,.card,.dur,.cta{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  button:focus,a:focus,summary:focus{outline:none}
+  ::selection{background:rgba(219,228,245,.35);color:#fff}
 </style>
 </head>
 <body>
